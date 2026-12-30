@@ -8,7 +8,7 @@ const { JSDOM, VirtualConsole } = require("jsdom");
 const repoRoot = path.join(__dirname, "..");
 const source = fs.readFileSync(path.join(repoRoot, "scripts/selection-trigger.js"), "utf8");
 
-function loadSelectionTrigger({ html = "<!doctype html><html><body></body></html>", url = "https://example.com/", overlay = null, virtualConsole = null } = {}) {
+function loadSelectionTrigger({ html = "<!doctype html><html><body></body></html>", url = "https://example.com/", overlay = null, virtualConsole = null, inpageUi = null } = {}) {
   const dom = new JSDOM(html, { url, virtualConsole: virtualConsole || undefined });
   const sentMessages = [];
   const chrome = {
@@ -36,6 +36,7 @@ function loadSelectionTrigger({ html = "<!doctype html><html><body></body></html
     URL: dom.window.URL,
     chrome,
     LodVaultLensRuntime: overlay,
+    LodVaultInpageUi: inpageUi,
     console,
     setTimeout: dom.window.setTimeout.bind(dom.window),
     clearTimeout: dom.window.clearTimeout.bind(dom.window),
@@ -152,4 +153,34 @@ test("selection trigger ignores mousedown events without an element target", asy
   await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
 
   assert.deepEqual(errors.map((error) => error.message), []);
+});
+
+test("selection trigger binds the button to the LODVault theme via inpage-ui", async () => {
+  const boundElements = [];
+  const { dom } = loadSelectionTrigger({
+    html: "<!doctype html><html><body>Dëst ass eng Säit.</body></html>",
+    inpageUi: {
+      bindTheme(element) {
+        boundElements.push(element);
+        return element;
+      }
+    }
+  });
+
+  dom.window.getSelection = () => ({
+    rangeCount: 1,
+    isCollapsed: false,
+    toString: () => "Dëst ass gutt",
+    getRangeAt: () => ({
+      getBoundingClientRect: () => ({ top: 20, left: 30, bottom: 40, width: 50, height: 16 })
+    })
+  });
+
+  dom.window.document.dispatchEvent(new dom.window.Event("mouseup", { bubbles: true }));
+  await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
+
+  const button = dom.window.document.getElementById("lodvault-selection-trigger");
+  assert.ok(button, "expected the floating trigger button to be created");
+  assert.equal(boundElements.length, 1);
+  assert.equal(boundElements[0], button);
 });

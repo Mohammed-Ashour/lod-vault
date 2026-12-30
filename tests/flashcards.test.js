@@ -410,6 +410,49 @@ test("multiple choice drops a pick when the card changes before the delay elapse
   assert.deepEqual(reviews, []);
 });
 
+test("ending the session during MC feedback cancels the pending advance so no review is saved after the end", async () => {
+  const reviews = [];
+  const { dom } = await loadFlashcardsScript({
+    entries: [
+      makeEntry({ id: "A1", word: "Haus", translations: { en: "house" } }),
+      makeEntry({ id: "A2", word: "Waasser", translations: { en: "water" } }),
+      makeEntry({ id: "A3", word: "Bam", translations: { en: "tree" } }),
+      makeEntry({ id: "A4", word: "Sonn", translations: { en: "sun" } })
+    ],
+    storeOverrides: {
+      async recordFlashcardReview(entryId, rating) {
+        reviews.push({ entryId, rating });
+      }
+    }
+  });
+
+  const doc = dom.window.document;
+  const modeSelect = doc.getElementById("mode-select");
+  modeSelect.value = "mc";
+  modeSelect.dispatchEvent(new dom.window.Event("change"));
+  await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
+
+  // Pick a wrong answer: the 1800ms auto-advance timer starts.
+  const wrong = [...doc.querySelectorAll("#mc-options button")].find((button) => button.dataset.correct === "0");
+  wrong.click();
+  assert.ok(wrong.classList.contains("is-wrong"));
+
+  // End the session during the feedback window, before the timer fires.
+  doc.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape" }));
+  await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
+
+  // The summary is open and the session is no longer active.
+  assert.equal(doc.getElementById("summary-overlay").classList.contains("is-hidden"), false);
+
+  // Let the original 1800ms timer would-have-fired window pass. The pending
+  // advance was cancelled, so no review may be recorded after the session ended.
+  await new Promise((resolve) => dom.window.setTimeout(resolve, 2000));
+  assert.deepEqual(reviews, []);
+
+  // The summary still reflects zero rated cards.
+  assert.equal(doc.getElementById("summary-total").textContent, "0");
+});
+
 const wait = (dom, ms = 0) => new Promise((resolve) => dom.window.setTimeout(resolve, ms));
 
 async function loadWithReviews({ entries, meta = {}, url, localStorage } = {}) {

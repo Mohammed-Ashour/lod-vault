@@ -23,7 +23,7 @@ const LENS_SCRIPT_FILES = [
   "scripts/lens-runtime.js"
 ];
 const SELECTION_TRIGGER_SCRIPT_ID = "lodvault-selection-trigger";
-const SELECTION_TRIGGER_SCRIPT_FILES = ["scripts/selection-trigger.js"];
+const SELECTION_TRIGGER_SCRIPT_FILES = ["scripts/inpage-ui.js", "scripts/selection-trigger.js"];
 const SELECTION_TRIGGER_STYLE_FILES = ["styles/inpage-tokens.css", "styles/selection-trigger.css"];
 const LENS_STYLE_FILES = ["styles/inpage-tokens.css", "styles/lens-overlay.css"];
 const SELECTION_TRIGGER_CONTRACT = "1";

@@ -356,7 +356,7 @@ test("background opens the lens overlay for content-script requests from the sen
   assert.deepEqual(JSON.parse(JSON.stringify(background.registeredContentScripts.at(-1))), [{
     id: "lodvault-selection-trigger",
     matches: ["https://www.rtl.lu/*"],
-    js: ["scripts/selection-trigger.js"],
+    js: ["scripts/inpage-ui.js", "scripts/selection-trigger.js"],
     css: ["styles/inpage-tokens.css", "styles/selection-trigger.css"],
     runAt: "document_idle"
   }]);
@@ -369,7 +369,7 @@ test("background opens the lens overlay for content-script requests from the sen
   }]);
   const filesCalls = background.executedScripts.filter((call) => Array.isArray(call.files));
   assert.equal(filesCalls.length, 2);
-  assert.deepEqual(JSON.parse(JSON.stringify(filesCalls[0].files)), ["scripts/selection-trigger.js"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(filesCalls[0].files)), ["scripts/inpage-ui.js", "scripts/selection-trigger.js"]);
   assert.deepEqual(JSON.parse(JSON.stringify(filesCalls[1].files)), [
     "scripts/store-core.js",
     "scripts/entry-presenter.js",
@@ -477,7 +477,7 @@ test("background context menu grants site access before opening the lens overlay
   assert.deepEqual(JSON.parse(JSON.stringify(background.registeredContentScripts.at(-1))), [{
     id: "lodvault-selection-trigger",
     matches: ["https://www.rtl.lu/*"],
-    js: ["scripts/selection-trigger.js"],
+    js: ["scripts/inpage-ui.js", "scripts/selection-trigger.js"],
     css: ["styles/inpage-tokens.css", "styles/selection-trigger.css"],
     runAt: "document_idle"
   }]);
@@ -655,7 +655,7 @@ test("background requests optional site access as the first async call in the ge
   assert.deepEqual(JSON.parse(JSON.stringify(background.registeredContentScripts.at(-1))), [{
     id: "lodvault-selection-trigger",
     matches: ["https://www.rtl.lu/*"],
-    js: ["scripts/selection-trigger.js"],
+    js: ["scripts/inpage-ui.js", "scripts/selection-trigger.js"],
     css: ["styles/inpage-tokens.css", "styles/selection-trigger.css"],
     runAt: "document_idle"
   }]);
@@ -680,7 +680,7 @@ test("background re-registers the selection trigger when site permissions are ad
   assert.deepEqual(JSON.parse(JSON.stringify(background.registeredContentScripts.at(-1))), [{
     id: "lodvault-selection-trigger",
     matches: ["https://www.rtl.lu/*"],
-    js: ["scripts/selection-trigger.js"],
+    js: ["scripts/inpage-ui.js", "scripts/selection-trigger.js"],
     css: ["styles/inpage-tokens.css", "styles/selection-trigger.css"],
     runAt: "document_idle"
   }]);

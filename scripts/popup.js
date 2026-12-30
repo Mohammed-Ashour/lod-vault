@@ -36,6 +36,9 @@ document.addEventListener("DOMContentLoaded", () => {
   // The open word on Today points to its full row in Words.
   document.getElementById("today-current-show")?.addEventListener("click", () => {
     showPane("words");
+    // Search LOD hides the vault panel and a vault query can filter the
+    // current word out; reset both so the row is actually visible.
+    popupApp.lookup.resetToVault();
     document.getElementById("words-tab")?.focus();
     document.getElementById("current-page-card")?.scrollIntoView?.({ block: "nearest" });
   });

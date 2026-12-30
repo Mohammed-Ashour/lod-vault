@@ -1404,6 +1404,9 @@ async function recordRating(entry, grade) {
   if (typeof LodVaultStore.recordFlashcardReview === "function") {
     result = await LodVaultStore.recordFlashcardReview(entry.id, grade, direction, { kind: reviewKind(entry), ms });
     if (result?.ok === false) return;
+    // The session may have ended while the review was saving (e.g. Escape
+    // during MC feedback). The review is persisted; leave session state alone.
+    if (!state.sessionActive) return;
     await loadFlashcardMeta();
     computeStats();
     renderStats();
@@ -1511,6 +1514,15 @@ async function undoLastReview() {
 // Ending early keeps every review so far and shows what was done.
 async function endSessionEarly() {
   if (!state.sessionActive) return;
+  // Cancel any pending MC auto-advance before the first await so a late timer
+  // cannot grade a card after the session ends. Marking the session inactive
+  // also stops an in-flight recordRating from advancing or re-saving it.
+  if (state.mcAdvance) {
+    clearTimeout(state.mcAdvance.timer);
+    state.mcAdvance = null;
+  }
+  state.mcLocked = false;
+  state.sessionActive = false;
   stopCardAudio();
   await clearSavedSession();
   showSummary({ early: state.sessionIndex < state.sessionCards.length });
@@ -1625,6 +1637,11 @@ function closeSummary() {
 
 function endSession() {
   state.sessionActive = false;
+  if (state.mcAdvance) {
+    clearTimeout(state.mcAdvance.timer);
+    state.mcAdvance = null;
+  }
+  state.mcLocked = false;
   state.sessionCards = [];
   state.sessionIndex = 0;
   state.sessionResults = [];
