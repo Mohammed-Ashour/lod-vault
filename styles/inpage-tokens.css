@@ -31,7 +31,6 @@
   --lv-on-danger: #ffffff;
   --lv-fav: #e2c367;
   --lv-fav-tint: color-mix(in srgb, var(--lv-fav) 12%, transparent);
-  --lv-ok-line: color-mix(in srgb, var(--lv-ok) 35%, transparent);
   --lv-warn-line: color-mix(in srgb, var(--lv-warn) 35%, transparent);
   --lv-danger-line: color-mix(in srgb, var(--lv-danger) 35%, transparent);
   --lv-gender-m: #7fb4e6;
