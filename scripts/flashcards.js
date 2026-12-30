@@ -38,6 +38,7 @@ let writingController = null;
 let writingKey = null;
 let writingGeneration = 0;
 let writingRoot = null;
+let writingSkill = null;
 
 function clearWriting() {
   writingGeneration += 1;
@@ -46,6 +47,7 @@ function clearWriting() {
   writingKey = null;
   writingRoot?.remove();
   writingRoot = null;
+  writingSkill = null;
   elements.flashcard?.classList.remove("is-hidden");
 }
 
@@ -55,9 +57,11 @@ function renderWriting(entry) {
   clearWriting();
   writingKey = key;
   const generation = writingGeneration;
+  // The exercise takes the card's place, on the same card surface.
   writingRoot = document.createElement("section");
+  writingRoot.className = "exercise-card";
   writingRoot.setAttribute("aria-live", "polite");
-  writingRoot.textContent = "Loading dictionary details…";
+  writingRoot.append(writingMessage("Loading dictionary details…"));
   elements.flashcard.after(writingRoot);
   elements.flashcard.classList.add("is-hidden");
   const root = writingRoot;
@@ -66,13 +70,14 @@ function renderWriting(entry) {
       const lexicon = await globalThis.LodVaultLexicon?.getLexicon(entry.id);
       if (generation !== writingGeneration) return;
       if (!lexicon?.lemma || !lexicon.senses?.some((sense) => Object.values(sense.tr || {}).some((values) => values.length))) {
-        root.textContent = "No cached dictionary details for writing yet. Switch to Self review or try Writing again after details download.";
+        root.replaceChildren(writingMessage("No cached dictionary details for writing yet. Switch to Self review or try Writing again after details download."));
         void globalThis.LodVaultLexicon?.requestHydration(state.deck.slice(0, 20).map((item) => item.id));
         return;
       }
       const requested = WRITING_SKILLS[state.mode];
       const available = globalThis.LodVaultCards.SKILLS[requested].applies(lexicon);
       const skill = available ? requested : "rev";
+      writingSkill = skill;
       writingController = globalThis.LodVaultExercises.render(document, root,
         { id: entry.id, entryId: entry.id, skill, entry }, {
           lexicon, focus: state.flashcardMeta[entry.id]?.fs,
@@ -82,23 +87,37 @@ function renderWriting(entry) {
             void rateCard(grade);
           }
         });
+      // A quiet footnote at the card's foot, unless the question had to change.
       const note = document.createElement("p");
-      note.className = "muted";
+      note.className = available ? "ex-schedule-note" : "ex-schedule-note is-fallback";
       note.textContent = available
         ? "All question modes share this word’s review schedule."
         : "LOD has no data for this question. Write the word instead. All modes share its review schedule.";
-      root.prepend(note);
+      if (available) root.append(note);
+      else root.prepend(note);
       root.querySelector("input, button")?.focus();
+      renderShortcutHint();
     } catch {
-      if (generation === writingGeneration) root.textContent = "Dictionary details unavailable. Switch to Self review to continue.";
+      if (generation === writingGeneration) root.replaceChildren(writingMessage("Dictionary details unavailable. Switch to Self review to continue."));
     }
   })();
+}
+
+function writingMessage(text) {
+  const message = document.createElement("p");
+  message.className = "exercise-message";
+  message.textContent = text;
+  return message;
 }
 const DECK_LABELS = { today: "Today", due: "Due today", study: "Study list", favorites: "Favorites", all: "All saved" };
 const elements = {};
 let listeningKey = null;
 let audioController;
 let audioFailed = false;
+
+function openVault() {
+  chrome.tabs.create({ url: chrome.runtime.getURL("pages/preview.html") });
+}
 
 function stopCardAudio() {
   audioController?.stopAll();
@@ -139,11 +158,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   elements.emptyTitle = document.getElementById("empty-title");
   elements.emptyMessage = document.getElementById("empty-message");
   elements.emptyStudyList = document.getElementById("empty-study-list");
+  elements.emptyAllWords = document.getElementById("empty-all-words");
+  elements.emptyChangeDeck = document.getElementById("empty-change-deck");
+  elements.emptyOpenVault = document.getElementById("empty-open-vault");
   elements.shortcutHint = document.getElementById("shortcut-hint");
   elements.cardShell = document.getElementById("card-shell");
   elements.progress = document.getElementById("progress");
   elements.sessionProgress = document.getElementById("session-progress");
   elements.dailyProgress = document.getElementById("daily-progress");
+  elements.dailyMeter = document.getElementById("daily-meter-fill");
   elements.resumeSession = document.getElementById("resume-session");
   elements.resumeSessionLabel = document.getElementById("resume-session-label");
   elements.resumeSessionButton = document.getElementById("resume-session-button");
@@ -164,6 +187,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   elements.prevCard = document.getElementById("prev-card");
   elements.flipCard = document.getElementById("flip-card");
   elements.nextCard = document.getElementById("next-card");
+  elements.nextLabel = elements.nextCard?.querySelector(".nav-label");
   elements.ratingBar = document.getElementById("rating-bar");
   elements.summaryOverlay = document.getElementById("summary-overlay");
   elements.summaryTotal = document.getElementById("summary-total");
@@ -212,10 +236,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   elements.undoButton?.addEventListener("click", () => void undoLastReview());
   elements.endSession?.addEventListener("click", () => void endSessionEarly());
   elements.emptyStudyList?.addEventListener("click", openStudyList);
-  document.addEventListener("keydown", onKeyDown);
-  elements.openPreview?.addEventListener("click", () => {
-    chrome.tabs.create({ url: chrome.runtime.getURL("pages/preview.html") });
+  elements.emptyAllWords?.addEventListener("click", () => switchDeck("all"));
+  elements.emptyChangeDeck?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    chooseAnotherDeck();
   });
+  elements.emptyOpenVault?.addEventListener("click", openVault);
+  document.addEventListener("keydown", onKeyDown);
+  elements.openPreview?.addEventListener("click", openVault);
   chrome.storage?.onChanged?.addListener?.(handleStorageChange);
   // The synced streak (see activity.js) replaces the one from this device's log.
   globalThis.LodVaultActivity?.watchStreak?.((info) => {
@@ -489,16 +517,23 @@ function describeDailyProgress(today) {
   const complete = today.reviewedToday > 0 && !today.dueCount && !today.newCount;
   const parts = [`${complete ? "Done for today" : "Today"}: ${reviewsPart} · ${newPart}`];
   if (today.newReduced) parts.push("fewer new words while the backlog is large");
-  return { text: parts.join(" · "), complete };
+  // The bar shows the same counts as the text: what was studied today out of
+  // what today holds, reviews and new words together.
+  const done = today.reviewsToday + today.newToday;
+  const total = done + today.dueCount + (limit === 0 ? 0 : today.newCount);
+  const ratio = complete ? 1 : total ? done / total : 0;
+  return { text: parts.join(" · "), complete, ratio };
 }
 
 function renderStats() {
   if (elements.statStreak) elements.statStreak.textContent = state.activityStreak ?? state.stats.streak;
   if (elements.statToday) elements.statToday.textContent = state.stats.todayCount;
   if (elements.dailyProgress) {
-    const { text, complete } = describeDailyProgress(state.today);
+    const { text, complete, ratio = 0 } = describeDailyProgress(state.today);
     elements.dailyProgress.textContent = text;
     elements.dailyProgress.classList.toggle("is-complete", complete);
+    elements.dailyMeter?.style.setProperty("--v", `${Math.round(Math.min(1, Math.max(0, ratio)) * 100)}%`);
+    elements.dailyMeter?.parentElement?.classList.toggle("is-complete", complete);
   }
   if (elements.statDue) elements.statDue.textContent = state.stats.dueCount;
   if (elements.statNew) elements.statNew.textContent = state.stats.newCount;
@@ -669,6 +704,13 @@ function onKeyDown(event) {
   }
   if (typing) return;
   if (isWritingMode() && event.key !== "Escape") return;
+  // After a multiple-choice pick, Space or Enter moves on without waiting.
+  if (state.mcAdvance && (event.key === " " || event.key === "Enter")) {
+    event.preventDefault();
+    state.mcAdvance.advance();
+    return;
+  }
+
   if (event.key === "Escape" && state.sessionActive && !document.getElementById("session-menu")?.classList.contains("is-open")) {
     event.preventDefault();
     void endSessionEarly();
@@ -846,6 +888,8 @@ function renderDeck() {
   const direction = cardDirection(entry);
   const fallback = Boolean(entry) && (mode !== state.mode || direction !== state.direction) && !listening;
   elements.cardShell?.classList.toggle("is-listening", listening);
+  elements.cardShell?.classList.toggle("is-mc", Boolean(entry) && mode === "mc");
+  elements.cardShell?.classList.toggle("is-writing", Boolean(entry) && isWritingMode(mode));
   // Keep listening instructions outside the icon-only front face.
   if (elements.cardHint) {
     if (listening) elements.flashcard?.after(elements.cardHint);
@@ -873,6 +917,8 @@ function renderDeck() {
     closeSummaryDialog();
     elements.mcOptions?.classList.add("is-hidden");
     state.mcKey = null;
+    if (state.mcAdvance) clearTimeout(state.mcAdvance.timer);
+    state.mcAdvance = null;
     return;
   }
 
@@ -927,10 +973,14 @@ function renderDeck() {
     if (state.mcKey !== mcKey) {
       state.mcKey = mcKey;
       state.mcLocked = false;
+      if (state.mcAdvance) clearTimeout(state.mcAdvance.timer);
+      state.mcAdvance = null;
       const options = mode === "mc" ? buildMcOptions(entry) : [];
-      LodVaultStore.setHtml(elements.mcOptions, options.map((option) =>
-        `<button type="button" class="mc-option" data-correct="${option.correct ? "1" : "0"}">${LodVaultStore.escapeHtml(option.text)}</button>`
-      ).join(""));
+      LodVaultStore.setHtml(elements.mcOptions, options.length ? `
+        <div class="choice-list" role="group" aria-label="Choose the meaning">${options.map((option, index) =>
+          `<button type="button" class="choice mc-option" data-correct="${option.correct ? "1" : "0"}"><kbd class="kbd choice-key" aria-hidden="true">${index + 1}</kbd><span class="choice-text">${LodVaultStore.escapeHtml(option.text)}</span></button>`
+        ).join("")}</div>
+        <p class="mc-status" aria-live="polite"></p>` : "");
     }
     elements.mcOptions.classList.toggle("is-hidden", mode !== "mc");
   }
@@ -941,8 +991,17 @@ function renderDeck() {
     face.toggleAttribute("inert", hidden);
   }
   if (elements.flipCard) {
-    elements.flipCard.textContent = state.revealed ? "Hide" : "Reveal";
+    // Before the reveal, Reveal is the next step. After it the grades are,
+    // so Hide steps back to a quiet ghost button.
+    LodVaultStore.setHtml(elements.flipCard, `${state.revealed ? "Hide" : "Reveal"} <kbd class="kbd">Space</kbd>`);
+    elements.flipCard.classList.toggle("btn-primary", !state.revealed);
+    elements.flipCard.classList.toggle("btn-ghost", state.revealed);
     elements.flipCard.classList.toggle("is-hidden", mode === "mc");
+  }
+  if (elements.nextLabel) {
+    // In typed and choice exercises this button moves on without grading.
+    elements.nextLabel.textContent = isWritingMode(mode) ? "Skip" : "Next";
+    elements.nextCard?.setAttribute("title", isWritingMode(mode) ? "Skip this card without grading it" : "Next card (Right arrow)");
   }
   if (elements.cardHint) {
     elements.cardHint.textContent = listening
@@ -968,22 +1027,13 @@ function renderDeck() {
     state.cardShownAt = Date.now();
   }
 
-  if (elements.shortcutHint) {
-    const shortcuts = [
-      mode === "mc" ? "1–4 choose" : "Space reveal",
-      canNavigate() ? "← → navigate" : "",
-      mode === "mc" ? "" : gradeButtons().map((button, index) => `${index + 1} ${button.label}`).join(" · "),
-      listening ? "P replay" : "R flip direction"
-    ];
-    elements.shortcutHint.textContent = shortcuts.filter(Boolean).join(" · ");
-  }
   if (isWritingMode(mode)) {
     elements.flipCard?.classList.add("is-hidden");
     elements.ratingBar?.classList.add("is-hidden");
     if (elements.directionToggle) elements.directionToggle.disabled = true;
-    if (elements.shortcutHint) elements.shortcutHint.textContent = "Enter check answer · U undo";
     renderWriting(entry);
   }
+  renderShortcutHint(mode);
   if (shouldPlay) {
     if (LodVaultStore.getAudioUrl?.(entry)) playCardAudio();
     else {
@@ -991,6 +1041,48 @@ function renderDeck() {
       if (elements.cardHint) elements.cardHint.textContent = "No pronunciation available. Reveal the answer or skip this card.";
     }
   }
+}
+
+// The keys that work right now, for the current mode and card state. Each
+// group is one or more key sets (joined by "or") and what they do.
+const SKILL_MODES = { rev: "writing", pl: "plural", pp: "perfect", cz: "cloze", g: "gender" };
+function shortcutGroups(mode) {
+  const navigate = canNavigate() ? { keys: [["ArrowLeft", "ArrowRight"]], label: "navigate" } : null;
+  const undo = state.undoStack.length ? { keys: [["U"]], label: "undo" } : null;
+  if (isWritingMode(mode)) {
+    // The exercise shown may differ from the mode when LOD lacks its data.
+    const shown = SKILL_MODES[writingSkill] || mode;
+    if (shown === "gender") return [{ keys: [["J", "K", "L"], ["1", "2", "3"]], label: "choose" }, { keys: [["Enter"]], label: "continue" }, undo];
+    if (shown === "perfect") return [{ keys: [["1", "2"]], label: "hunn or sinn, then type" }, { keys: [["Enter"]], label: "check, then continue" }, undo];
+    return [{ keys: [["Enter"]], label: "check, then continue" }, undo];
+  }
+  const flip = state.mode === "listening" ? { keys: [["P"]], label: "replay" } : { keys: [["R"]], label: "flip direction" };
+  if (mode === "mc") return [{ keys: [["1", "2", "3", "4"]], label: "choose" }, navigate, flip, undo];
+  const grades = gradeButtons();
+  return [
+    state.revealed ? { keys: [grades.map((_, index) => String(index + 1))], label: grades.map((button) => button.label).join(" · ") } : null,
+    { keys: [["Space"]], label: state.revealed ? "hide" : "reveal" },
+    navigate,
+    flip,
+    undo
+  ];
+}
+
+const SHORTCUT_KEY_NAMES = { ArrowLeft: "Left arrow", ArrowRight: "Right arrow" };
+function shortcutKeyMarkup(key) {
+  if (!SHORTCUT_KEY_NAMES[key]) return `<kbd class="kbd">${LodVaultStore.escapeHtml(key)}</kbd>`;
+  const icon = key === "ArrowLeft" ? "arrow-left" : "arrow-right";
+  return `<kbd class="kbd"><span data-icon="${icon}" data-icon-size="sm"></span><span class="sr-only">${SHORTCUT_KEY_NAMES[key]}</span></kbd>`;
+}
+
+function renderShortcutHint(mode = cardMode()) {
+  if (!elements.shortcutHint) return;
+  const groups = shortcutGroups(mode).filter(Boolean);
+  LodVaultStore.setHtml(elements.shortcutHint, groups.map(({ keys, label }) => {
+    const sets = keys.map((set) => set.map(shortcutKeyMarkup).join(" ")).join(' <span class="shortcut-or">or</span> ');
+    return `<span class="shortcut">${sets} <span class="shortcut-label">${LodVaultStore.escapeHtml(label)}</span></span>`;
+  }).join(" "));
+  globalThis.LodIcons?.hydrate(elements.shortcutHint);
 }
 
 const GRADE_LABELS = { 1: "Again", 2: "Hard", 3: "Good", 4: "Easy" };
@@ -1038,7 +1130,9 @@ function renderRatingBar(entry) {
   LodVaultStore.setHtml(elements.ratingBar, buttons.map(({ grade, label }, index) => {
     const interval = formatInterval(preview?.[grade]);
     const title = `${label} (${index + 1})${interval ? `, next in ${interval}` : ""}`;
-    return `<button type="button" class="btn-ghost rating-button rating-${label.toLowerCase()}" data-grade="${grade}" title="${LodVaultStore.escapeHtml(title)}">${label}<small>${index + 1}${interval ? ` · ${LodVaultStore.escapeHtml(interval)}` : ""}</small></button>`;
+    // Good is the usual answer, so it carries the primary style.
+    const style = grade === 3 ? "btn-primary" : "btn-ghost";
+    return `<button type="button" class="${style} rating-button rating-${label.toLowerCase()}" data-grade="${grade}" title="${LodVaultStore.escapeHtml(title)}"><span class="rating-name">${label}</span>${interval ? `<span class="rating-interval">${LodVaultStore.escapeHtml(interval)}</span>` : ""}<kbd class="kbd" aria-hidden="true">${index + 1}</kbd></button>`;
   }).join(""));
 }
 
@@ -1055,17 +1149,35 @@ function renderEmptyState() {
       ? "Come back tomorrow. Extra practice won't push your words further out."
       : "No words available for this flashcard deck yet.";
   }
-  elements.emptyStudyList?.classList.toggle(
-    "is-hidden",
-    !finishedToday || !state.entries.some((entry) => entry.study)
-  );
+  const offerStudy = finishedToday && state.entries.some((entry) => entry.study);
+  elements.emptyStudyList?.classList.toggle("is-hidden", !offerStudy);
+  // Every empty deck offers a way on: all saved words when there are any,
+  // another deck, or the Vault to find words to save.
+  const offerAll = !offerStudy && state.filter !== "all" && state.entries.length > 0;
+  elements.emptyAllWords?.classList.toggle("is-hidden", !offerAll);
+  elements.emptyChangeDeck?.classList.toggle("btn-primary", !offerStudy && !offerAll);
+  elements.emptyChangeDeck?.classList.toggle("btn-ghost", offerStudy || offerAll);
+  if (!state.entries.length && elements.emptyMessage && !finishedToday) {
+    elements.emptyMessage.textContent = "Save words on lod.lu, or open the Vault to see what you have saved.";
+  }
 }
 
 function openStudyList() {
-  state.filter = "study";
+  switchDeck("study");
+}
+
+function switchDeck(value) {
+  state.filter = value;
   state.index = 0;
-  if (elements.deckFilter) elements.deckFilter.value = "study";
+  if (elements.deckFilter) elements.deckFilter.value = value;
   rebuildDeck();
+}
+
+// Opens the Session menu with the deck select focused.
+function chooseAnotherDeck() {
+  const trigger = document.getElementById("session-trigger");
+  if (trigger?.getAttribute("aria-expanded") !== "true") trigger?.click();
+  elements.deckFilter?.focus();
 }
 
 function buildMeaningMarkup(entry) {
@@ -1075,12 +1187,7 @@ function buildMeaningMarkup(entry) {
     return '<p class="muted">No saved meanings yet. Re-save this word from lod.lu to capture its translated meanings.</p>';
   }
 
-  return `
-    <section class="meaning-panel">
-      <h4>Meanings from LOD</h4>
-      ${rows}
-    </section>
-  `;
+  return `<section class="meaning-panel" aria-label="Meanings from LOD">${rows}</section>`;
 }
 
 function buildMcOptions(entry) {
@@ -1108,24 +1215,21 @@ function mcAnswerText(entry) {
   return (meaning && meaning.value) || null;
 }
 
+// The back of the card: the word with its audio, part of speech and LOD link
+// in one header row, then meanings, inflection, example and note.
 function buildAnswerMarkup(entry) {
-  const chips = [];
-  if (entry.pos) {
-    chips.push(`<span class="chip">Type: ${LodVaultStore.escapeHtml(entry.pos)}</span>`);
-  }
-
-  const directionBadge = cardDirection(entry) === "rev"
-    ? '<span class="chip">Reverse mode</span>'
-    : "";
-
+  const audio = LodVaultStore.buildAudioBtnMarkup ? LodVaultStore.buildAudioBtnMarkup(entry) : "";
   return `
-    <h3>${LodVaultStore.escapeHtml(entry.word)}${LodVaultStore.buildAudioBtnMarkup ? LodVaultStore.buildAudioBtnMarkup(entry) : ""}</h3>
-    ${chips.length || directionBadge ? `<div class="chip-row">${chips.join("")}${directionBadge}</div>` : ""}
+    <div class="answer-head">
+      <h3>${LodVaultStore.escapeHtml(entry.word)}</h3>
+      ${audio}
+      ${entry.pos ? `<span class="chip answer-pos">${LodVaultStore.escapeHtml(entry.pos)}</span>` : ""}
+      <a class="card-open-link" href="${LodVaultStore.escapeHtml(entry.url)}" target="_blank" rel="noreferrer">Open on LOD <span data-icon="external-link" data-icon-size="sm"></span></a>
+    </div>
     ${buildMeaningMarkup(entry)}
-    ${entry.inflection ? `<p><strong>Inflection:</strong> ${LodVaultStore.escapeHtml(entry.inflection)}</p>` : ""}
+    ${entry.inflection ? `<p class="answer-inflection"><strong>Inflection:</strong> ${LodVaultStore.escapeHtml(entry.inflection)}</p>` : ""}
     ${entry.example ? `<blockquote>${LodVaultStore.escapeHtml(entry.example)}</blockquote>` : ""}
     ${entry.note ? `<div class="note"><strong>Note:</strong> ${LodVaultStore.escapeHtml(entry.note)}</div>` : ""}
-    <p class="card-open-row"><a class="card-open-link" href="${LodVaultStore.escapeHtml(entry.url)}" target="_blank" rel="noreferrer">Open on LOD <span data-icon="external-link" data-icon-size="sm"></span></a></p>
   `;
 }
 
@@ -1209,18 +1313,47 @@ function onMcOptionClick(event) {
 
   state.mcLocked = true;
   const correct = button.dataset.correct === "1";
-  button.classList.add(correct ? "is-correct" : "is-wrong");
-  if (!correct) {
-    elements.mcOptions.querySelector('[data-correct="1"]')?.classList.add("is-correct");
-  }
+  const right = elements.mcOptions.querySelector('[data-correct="1"]');
+  button.classList.add("is-picked", correct ? "is-correct" : "is-wrong");
+  right?.classList.add("is-correct");
+  markChoice(right, "check", "Correct");
+  if (!correct) markChoice(button, "x", "Your pick");
   elements.mcOptions.querySelectorAll("button").forEach((option) => { option.disabled = true; });
+  const status = elements.mcOptions.querySelector(".mc-status");
+  if (status) {
+    const answer = right?.querySelector(".choice-text")?.textContent || "";
+    const prompt = elements.cardWord?.textContent || "";
+    status.classList.toggle("is-wrong", !correct);
+    status.textContent = correct ? "Correct."
+      : `Not quite. ${cardDirection(entry) === "rev" ? `${prompt} is ${answer} in Luxembourgish.` : `${prompt} means ${answer}.`} Next card in a moment, or press Space.`;
+  }
 
-  setTimeout(() => {
-    if (currentEntry()?.id !== entry.id) return;
+  // A right pick moves on quickly; a wrong one stays long enough to read the
+  // answer. Space or Enter moves on straight away.
+  const key = state.mcKey;
+  const advance = () => {
+    if (state.mcAdvance?.key !== key) return;
+    clearTimeout(state.mcAdvance.timer);
+    state.mcAdvance = null;
+    if (currentEntry()?.id !== entry.id || state.mcKey !== key) return;
     state.mcLocked = false;
     state.revealed = true;
     void rateCard(correct ? 3 : 1);
-  }, 700);
+  };
+  state.mcAdvance = { key, advance, timer: setTimeout(advance, correct ? MC_RIGHT_DELAY : MC_WRONG_DELAY) };
+}
+
+const MC_RIGHT_DELAY = 700;
+const MC_WRONG_DELAY = 1800;
+
+// Adds the "Correct" / "Your pick" label with its icon to an answered choice.
+function markChoice(button, icon, text) {
+  if (!button || button.querySelector(".choice-state")) return;
+  const label = document.createElement("span");
+  label.className = "choice-state";
+  if (globalThis.LodIcons) label.append(globalThis.LodIcons.icon(icon, { size: "sm" }));
+  label.append(text);
+  button.append(label);
 }
 
 async function rateCard(grade) {

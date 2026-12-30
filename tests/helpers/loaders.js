@@ -431,6 +431,7 @@ async function loadPopupScript({
     buildMeaningChipsMarkup: shared.store.buildMeaningChipsMarkup,
     buildMeaningCollapsibleMarkup: shared.store.buildMeaningCollapsibleMarkup,
     buildMeaningRowsMarkup: shared.store.buildMeaningRowsMarkup,
+    getPrimaryMeaning: shared.store.getPrimaryMeaning,
     describeListAction: shared.store.describeListAction,
     async getAutoMode() {
       return autoMode;

@@ -35,7 +35,7 @@
     function resultMarkup(result) {
       const translations = Object.entries(result.translations || {}).filter(([, value]) => value);
       return `<article class="lookup-result" data-id="${escape(result.id)}">
-        <div class="lookup-result-head"><div class="lookup-word"><a class="word-link" href="${escape(result.url)}" target="_blank" rel="noopener noreferrer" lang="lb">${escape(result.word)}</a><p class="item-meta">${escape(result.pos)}</p></div></div>
+        <div class="lookup-result-head"><div class="lookup-word word-item-head"><a class="word-link" href="${escape(result.url)}" target="_blank" rel="noopener noreferrer" lang="lb">${escape(result.word)}</a>${result.pos ? `<span class="word-pos">${escape(result.pos)}</span>` : ""}</div></div>
         <div class="lookup-save-area">${saveMarkup(result)}</div>
         ${translations.length ? `<div class="lookup-match-translations">${translations.map(([lang, text]) => `<p><span class="meaning-label">${escape(lang.toUpperCase())}</span><span lang="${escape(lang)}">${escape(text)}</span></p>`).join("")}</div>` : '<p class="lookup-source-label">Luxembourgish entry · LOD dictionary</p>'}
         <details class="lookup-details"><summary><span class="disclosure-chevron" aria-hidden="true"><span data-icon="chevron-right" data-icon-size="sm"></span></span>Translations, example & note</summary><div class="lookup-entry-body"></div></details>
@@ -69,7 +69,8 @@
       } else if (!results.length) {
         markup = `<div class="empty-state lookup-state"><h3>No dictionary matches</h3><p>No results for "${escape(query.trim())}". Try another spelling${language === "all" ? "." : " or search all languages."}</p>${language === "all" ? "" : '<button type="button" class="btn-ghost" data-action="all-languages">Search all languages</button>'}<a class="lookup-lod-link" href="${escape(lookup.buildSearchPageUrl(query, language === "all" ? "lb" : language))}" target="_blank" rel="noopener noreferrer">Open search on LOD</a></div>`;
       } else {
-        markup = `<p class="lookup-results-label">LOD dictionary <span>${total} match${total === 1 ? "" : "es"}</span></p>${results.map(resultMarkup).join("")}${total > RESULT_LIMIT ? `<p class="list-overflow">Showing ${RESULT_LIMIT} of ${total} matches. Refine your search to narrow down.</p>` : ""}`;
+        // The match count lives once, in the meta row above the scroller.
+        markup = `${results.map(resultMarkup).join("")}${total > RESULT_LIMIT ? `<p class="list-overflow">Showing ${RESULT_LIMIT} of ${total} matches. Refine your search to narrow down.</p>` : ""}`;
       }
       store.setHtml(elements.results, markup);
       icons.hydrate(elements.results);

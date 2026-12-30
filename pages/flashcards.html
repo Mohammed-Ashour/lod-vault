@@ -24,102 +24,142 @@
       <div class="toolbar">
         <button id="open-preview" class="text-link" title="Open Vault">Vault</button>
         <a id="open-stats" class="text-link" href="stats.html" title="Streak, forecast and retention">Progress</a>
-        <button id="direction-toggle" class="icon-btn direction" title="Toggle reverse cards (R)" aria-label="Lux to EN">Lux<span data-icon="arrow-right" data-icon-size="sm"></span>EN</button>
         <button type="button" class="icon-btn theme-btn" aria-label="Switch to light"><span data-icon="sun"></span></button>
         <div class="menu-wrap">
-          <button id="session-trigger" aria-expanded="false" aria-controls="session-menu" class="btn-ghost" type="button">Session<span data-icon="chevron-down" data-icon-size="sm"></span></button>
+          <button id="session-trigger" aria-expanded="false" aria-controls="session-menu" aria-label="Session settings" class="btn-ghost session-trigger" type="button"><span data-icon="sliders" data-icon-size="sm"></span><span class="session-trigger-label">Session</span><span data-icon="chevron-down" data-icon-size="sm"></span></button>
           <div id="session-menu" class="menu session-menu">
-            <div class="field">
-              <label for="deck-filter">Deck</label>
-              <select id="deck-filter" class="select">
-                <option value="today">Today</option>
-                <option value="due">Due today</option>
-                <option value="study">Study list</option>
-                <option value="favorites">Favorites</option>
-                <option value="all">All saved</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="order-mode">Order</label>
-              <select id="order-mode" class="select">
-                <option value="smart">Smart</option>
-                <option value="shuffle">Shuffle</option>
-                <option value="sequential">Sequential</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="session-size">Session</label>
-              <select id="session-size" class="select">
-                <option value="all">All</option>
-                <option value="10">10 cards</option>
-                <option value="20">20 cards</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="mode-select">Mode</label>
-              <select id="mode-select" class="select">
-                <option value="self">Self-graded</option>
-                <option value="mc">Multiple choice</option>
-                <option value="listening">Listening</option>
-                <option value="writing">Write the word</option>
-                <option value="plural">Write the plural</option>
-                <option value="perfect">Hunn/sinn + participle</option>
-                <option value="cloze">Fill the gap</option>
-                <option value="gender">Choose the gender</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="new-per-day">New words</label>
-              <select id="new-per-day" class="select">
-                <option value="0">None (pause)</option>
-                <option value="5">5 a day</option>
-                <option value="10">10 a day</option>
-                <option value="15">15 a day</option>
-                <option value="20">20 a day</option>
-                <option value="none">No limit</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="max-reviews">Reviews</label>
-              <select id="max-reviews" class="select">
-                <option value="none">No limit</option>
-                <option value="50">Up to 50 a day</option>
-                <option value="100">Up to 100 a day</option>
-                <option value="200">Up to 200 a day</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="retention">Recall goal</label>
-              <select id="retention" class="select" title="How likely you should be to remember a word when it comes back. Higher means more frequent reviews.">
-                <option value="0.85">85% · fewer reviews</option>
-                <option value="0.9">90% · recommended</option>
-                <option value="0.95">95% · more reviews</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="max-interval">Longest gap</label>
-              <select id="max-interval" class="select">
-                <option value="365">1 year</option>
-                <option value="3650">10 years</option>
-              </select>
-            </div>
-            <div class="field field-check">
-              <input id="show-hard" type="checkbox">
-              <label for="show-hard">Show a Hard button</label>
-            </div>
+            <section class="menu-group" aria-labelledby="session-group-title">
+              <h2 id="session-group-title" class="menu-group-title">This session</h2>
+              <p class="menu-group-copy">Applies to the cards you study now.</p>
+              <div class="field">
+                <label for="mode-select">Mode</label>
+                <span class="select-wrap">
+                  <select id="mode-select" class="select">
+                    <option value="self">Self-graded</option>
+                    <option value="mc">Multiple choice</option>
+                    <option value="listening">Listening</option>
+                    <option value="writing">Write the word</option>
+                    <option value="plural">Write the plural</option>
+                    <option value="perfect">Hunn/sinn + participle</option>
+                    <option value="cloze">Fill the gap</option>
+                    <option value="gender">Choose the gender</option>
+                  </select>
+                  <svg class="select-chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1.5 5 5 5-5"/></svg>
+                </span>
+              </div>
+              <div class="field">
+                <label for="deck-filter">Deck</label>
+                <span class="select-wrap">
+                  <select id="deck-filter" class="select">
+                    <option value="today">Today</option>
+                    <option value="due">Due today</option>
+                    <option value="study">Study list</option>
+                    <option value="favorites">Favorites</option>
+                    <option value="all">All saved</option>
+                  </select>
+                  <svg class="select-chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1.5 5 5 5-5"/></svg>
+                </span>
+              </div>
+              <div class="field">
+                <span class="field-label" id="direction-label">Direction</span>
+                <button id="direction-toggle" type="button" class="direction" title="Toggle reverse cards (R)" aria-label="Lux to EN" aria-describedby="direction-label">Lux<span data-icon="arrow-right" data-icon-size="sm"></span>EN</button>
+              </div>
+              <div class="field">
+                <label for="order-mode">Order</label>
+                <span class="select-wrap">
+                  <select id="order-mode" class="select">
+                    <option value="smart">Smart</option>
+                    <option value="shuffle">Shuffle</option>
+                    <option value="sequential">Sequential</option>
+                  </select>
+                  <svg class="select-chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1.5 5 5 5-5"/></svg>
+                </span>
+              </div>
+              <div class="field">
+                <label for="session-size">Length</label>
+                <span class="select-wrap">
+                  <select id="session-size" class="select">
+                    <option value="all">All</option>
+                    <option value="10">10 cards</option>
+                    <option value="20">20 cards</option>
+                  </select>
+                  <svg class="select-chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1.5 5 5 5-5"/></svg>
+                </span>
+              </div>
+            </section>
+            <section class="menu-group" aria-labelledby="scheduler-group-title">
+              <h2 id="scheduler-group-title" class="menu-group-title">Scheduler</h2>
+              <p class="menu-group-copy">Long-term settings for every review.</p>
+              <div class="field">
+                <label for="new-per-day">New words</label>
+                <span class="select-wrap">
+                  <select id="new-per-day" class="select">
+                    <option value="0">None (pause)</option>
+                    <option value="5">5 a day</option>
+                    <option value="10">10 a day</option>
+                    <option value="15">15 a day</option>
+                    <option value="20">20 a day</option>
+                    <option value="none">No limit</option>
+                  </select>
+                  <svg class="select-chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1.5 5 5 5-5"/></svg>
+                </span>
+              </div>
+              <div class="field">
+                <label for="max-reviews">Reviews</label>
+                <span class="select-wrap">
+                  <select id="max-reviews" class="select">
+                    <option value="none">No limit</option>
+                    <option value="50">Up to 50 a day</option>
+                    <option value="100">Up to 100 a day</option>
+                    <option value="200">Up to 200 a day</option>
+                  </select>
+                  <svg class="select-chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1.5 5 5 5-5"/></svg>
+                </span>
+              </div>
+              <div class="field">
+                <label for="retention">Recall goal</label>
+                <span class="select-wrap">
+                  <select id="retention" class="select" title="How likely you should be to remember a word when it comes back. Higher means more frequent reviews.">
+                    <option value="0.85">85% · fewer reviews</option>
+                    <option value="0.9">90% · recommended</option>
+                    <option value="0.95">95% · more reviews</option>
+                  </select>
+                  <svg class="select-chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1.5 5 5 5-5"/></svg>
+                </span>
+              </div>
+              <div class="field">
+                <label for="max-interval">Longest gap</label>
+                <span class="select-wrap">
+                  <select id="max-interval" class="select">
+                    <option value="365">1 year</option>
+                    <option value="3650">10 years</option>
+                  </select>
+                  <svg class="select-chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1.5 5 5 5-5"/></svg>
+                </span>
+              </div>
+              <div class="field field-check">
+                <input id="show-hard" type="checkbox">
+                <label for="show-hard">Show a Hard button</label>
+              </div>
+            </section>
           </div>
         </div>
       </div>
     </header>
 
-    <section class="statline" aria-label="Study statistics">
-      <div class="stat"><b id="stat-streak">0</b><span>day streak</span></div>
-      <div class="stat"><b id="stat-today">0</b><span>today</span></div>
-      <div class="stat"><b id="stat-due">0</b><span>due</span></div>
-      <div class="stat"><b id="stat-new">0</b><span>new</span></div>
-      <div class="stat"><b id="stat-learning">0</b><span>learning</span></div>
-      <div class="stat"><b id="stat-mastered">0</b><span>mastered</span></div>
-      <p id="daily-progress" class="daily-progress" aria-live="polite"></p>
+    <section class="statline fc-stats" aria-label="Study statistics">
+      <div class="fc-stat-list">
+        <span class="stat"><b id="stat-due">0</b> <span>due</span></span>
+        <span class="stat"><b id="stat-new">0</b> <span>new</span></span>
+        <span class="stat"><b id="stat-today">0</b> <span>done</span></span>
+        <span class="stat stat-extra"><b id="stat-learning">0</b> <span>learning</span></span>
+        <span class="stat stat-extra"><b id="stat-mastered">0</b> <span>mastered</span></span>
+        <span class="stat stat-extra"><b id="stat-streak">0</b> <span>day streak</span></span>
+      </div>
+      <div class="fc-daily">
+        <span class="daily-meter" aria-hidden="true"><i id="daily-meter-fill"></i></span>
+        <p id="daily-progress" class="daily-progress" aria-live="polite"></p>
+      </div>
     </section>
 
     <section id="resume-session" class="resume-session is-hidden" aria-live="polite">
@@ -131,35 +171,40 @@
       <button id="dismiss-session-button" class="text-link">Start new</button>
     </section>
 
-    <section id="empty-state" class="empty-state is-hidden">
-      <h2 id="empty-title">Nothing due here.</h2>
+    <section id="empty-state" class="empty-state is-hidden" aria-labelledby="empty-title">
+      <h2 id="empty-title" tabindex="-1">Nothing due here.</h2>
       <p id="empty-message">No words available for this flashcard deck yet.</p>
-      <button id="empty-study-list" class="btn-ghost is-hidden" type="button">Practise the Study list</button>
+      <div class="empty-actions">
+        <button id="empty-study-list" class="btn-primary is-hidden" type="button">Practise the Study list</button>
+        <button id="empty-all-words" class="btn-primary is-hidden" type="button">Practise all saved words</button>
+        <button id="empty-change-deck" class="btn-ghost" type="button">Choose another deck</button>
+        <button id="empty-open-vault" class="text-link" type="button">Open Vault</button>
+      </div>
     </section>
 
     <section id="card-shell" class="card-shell is-hidden">
       <div class="card-meta">
-        <div id="progress" class="progress">1 / 1</div>
-        <div id="session-progress" class="session-progress is-hidden">Session: 0 / 0</div>
-        <button id="end-session" class="text-link end-session" type="button" title="End the session and see the summary (Esc)">End session</button>
+        <div class="card-position">
+          <span id="progress" class="progress">1 / 1</span>
+          <span id="session-progress" class="session-progress is-hidden">Session: 0 / 0</span>
+        </div>
+        <button id="end-session" class="text-link end-session" type="button" title="End the session and see the summary (Esc)">End session <kbd class="kbd">Esc</kbd></button>
       </div>
       <p id="card-status" class="sr-only" aria-live="polite"></p>
 
       <div id="flashcard" class="flashcard" role="button" tabindex="0" aria-label="Flashcard: click to reveal answer">
         <div class="card-inner">
           <div class="card-face card-front">
-            <span class="face-label">Front</span>
+            <p id="card-type" class="card-type"></p>
             <div class="card-word-row">
               <h2 id="card-word">Word</h2>
               <button type="button" id="card-audio" class="audio-btn" title="Play pronunciation" aria-label="Play pronunciation" style="display:none">
                 <span data-icon="audio" data-icon-size="sm"></span>
               </button>
             </div>
-            <p id="card-type" class="muted"></p>
             <p id="card-hint" class="hint" aria-live="polite">Click Reveal to show the answer.</p>
           </div>
           <div class="card-face card-back">
-            <span class="face-label">Back</span>
             <div id="card-answer" class="answer"></div>
           </div>
         </div>
@@ -167,13 +212,13 @@
 
       <div id="mc-options" class="mc-options is-hidden"></div>
 
-      <div class="actions">
-        <button id="prev-card" class="btn-ghost nav-btn"><span data-icon="arrow-left" data-icon-size="sm"></span>Prev</button>
-        <button id="flip-card" class="btn-primary nav-btn">Reveal</button>
-        <button id="next-card" class="btn-ghost nav-btn">Next<span data-icon="arrow-right" data-icon-size="sm"></span></button>
-      </div>
-
       <div id="rating-bar" class="rating-bar is-hidden" role="group" aria-label="How well did you remember it?"></div>
+
+      <div class="actions">
+        <button id="prev-card" class="text-link nav-btn" title="Previous card (Left arrow)"><span data-icon="arrow-left" data-icon-size="sm"></span><span class="nav-label">Prev</span></button>
+        <button id="flip-card" class="btn-primary flip-btn">Reveal</button>
+        <button id="next-card" class="text-link nav-btn"><span class="nav-label">Next</span><span data-icon="arrow-right" data-icon-size="sm"></span></button>
+      </div>
 
       <p id="shortcut-hint" class="shortcut-hint"></p>
       <div id="undo-toast" class="undo-toast is-hidden" role="status" aria-live="polite">

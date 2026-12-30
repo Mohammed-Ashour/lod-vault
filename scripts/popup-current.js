@@ -126,31 +126,53 @@
       return ctx.noteAutosave.commit(elements.currentNoteInput);
     }
 
+    // The row is always named "Auto mode"; the switch carries the on/off
+    // state (role="switch" + aria-checked) and the copy says what it does.
     function renderAutoMode() {
       const historyCount = state.savedEntries.filter((entry) => entry.history).length;
 
       elements.autoModeMeta.textContent = state.autoMode
-        ? `${historyCount} word${historyCount === 1 ? "" : "s"} recorded automatically`
-        : "Save visited words to Study & History.";
-      elements.autoModeToggle.textContent = state.autoMode ? "Turn off" : "Turn on";
-      elements.autoModeToggle.classList.toggle("is-active", state.autoMode);
-      elements.autoModeTitle.textContent = state.autoMode ? "On" : "Off";
+        ? `On. Visited LOD words go to Study and History · ${historyCount} word${historyCount === 1 ? "" : "s"} recorded.`
+        : "Off. Turn on to save every visited LOD word to Study and History.";
+      elements.autoModeToggle.setAttribute("aria-checked", state.autoMode ? "true" : "false");
+      elements.autoModeToggle.title = state.autoMode ? "Turn Auto mode off" : "Turn Auto mode on";
       elements.autoModeCard.classList.toggle("is-auto-on", state.autoMode);
+    }
+
+    // A compact pointer on the Today tab; the full row lives in Words.
+    function renderTodayCurrent(entry) {
+      if (!elements.todayCurrent) return;
+      elements.todayCurrent.classList.toggle("is-hidden", !entry);
+      if (!entry) return;
+      const meaning = typeof store.getPrimaryMeaning === "function" ? store.getPrimaryMeaning(entry) : null;
+      elements.todayCurrentWord.textContent = entry.word || "";
+      elements.todayCurrentGloss.textContent = [entry.pos, meaning?.value].filter(Boolean).join(" · ");
+    }
+
+    function formatVisits(entry) {
+      if (!entry?.history) return "";
+      const count = entry.visitCount || 1;
+      return `Visited ${count} time${count === 1 ? "" : "s"}`;
     }
 
     function renderCurrentPageCard(savedEntry) {
       elements.currentPageCard.classList.toggle("is-empty", !state.currentEntry);
+      elements.currentPageCard.classList.toggle("is-saved", Boolean(state.currentEntry && savedEntry));
+      renderTodayCurrent(state.currentEntry ? (savedEntry || state.currentEntry) : null);
+      ctx.list?.syncCurrent?.();
 
       if (!state.currentEntry) {
         elements.currentWord.textContent = "—";
+        elements.currentPos.textContent = "";
         elements.currentAudio.style.display = "none";
-        elements.currentMeta.textContent = state.autoMode
-          ? "Words are saved automatically while you browse."
-          : "Open a word on lod.lu to save it.";
+        elements.currentMeta.textContent = "";
         elements.currentMeanings.innerHTML = "";
+        elements.currentExample.textContent = "";
+        elements.currentExample.classList.add("is-hidden");
         elements.currentFavorite.disabled = true;
         elements.currentStudy.disabled = true;
         elements.currentDelete.disabled = true;
+        elements.currentDelete.classList.add("is-hidden");
         setCurrentButtonState(elements.currentFavorite, false, "favorite");
         setCurrentButtonState(elements.currentStudy, false, "study");
         syncCurrentNoteInput(null);
@@ -162,17 +184,27 @@
       const meaningMarkup = store.buildMeaningCollapsibleMarkup(entry);
 
       elements.currentWord.textContent = state.currentEntry.word;
+      elements.currentPos.textContent = posText;
       const audioUrl = typeof store.getAudioUrl === "function" ? store.getAudioUrl(entry) : null;
       elements.currentAudio.style.display = audioUrl ? "" : "none";
       elements.currentAudio.dataset.audioId = entry.id || "";
-      elements.currentMeta.textContent = posText || (state.autoMode
-        ? "Auto mode is recording this word."
-        : "Save this word for later.");
+      elements.currentMeta.textContent = savedEntry
+        ? formatVisits(savedEntry)
+        : (state.autoMode ? "Auto mode is recording" : "Not saved yet");
+      if (savedEntry?.history && savedEntry.lastVisitedAt && typeof store.formatWhen === "function") {
+        elements.currentMeta.title = `Last visited ${store.formatWhen(savedEntry.lastVisitedAt)}`;
+      } else {
+        elements.currentMeta.removeAttribute("title");
+      }
+      elements.currentExample.textContent = entry.example || "";
+      elements.currentExample.classList.toggle("is-hidden", !entry.example);
       LodVaultStore.setHtml(elements.currentMeanings, meaningMarkup || "");
       icons.hydrate(elements.currentMeanings);
       elements.currentFavorite.disabled = false;
       elements.currentStudy.disabled = false;
       elements.currentDelete.disabled = !savedEntry;
+      elements.currentDelete.classList.toggle("is-hidden", !savedEntry);
+      elements.currentDelete.setAttribute("aria-label", `Delete ${state.currentEntry.word}`);
       setCurrentButtonState(elements.currentFavorite, Boolean(savedEntry?.favorite), "favorite");
       setCurrentButtonState(elements.currentStudy, Boolean(savedEntry?.study), "study");
       syncCurrentNoteInput(savedEntry || null);
