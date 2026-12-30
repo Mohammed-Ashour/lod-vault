@@ -26,8 +26,8 @@
 
       if (elements.studyActivity) {
         const activity = [];
-        if (streak > 0) activity.push(`<span class="chip is-warn">${streak}-day streak</span>`);
-        if (reviewedToday > 0) activity.push(`<span class="chip">${reviewedToday} reviewed today</span>`);
+        if (streak > 0) activity.push(`<span class="chip is-warn">${store.escapeHtml(streak)}-day streak</span>`);
+        if (reviewedToday > 0) activity.push(`<span class="chip">${store.escapeHtml(reviewedToday)} reviewed today</span>`);
         store.setHtml(elements.studyActivity, activity.join(""));
         elements.studyActivity.classList.toggle("is-hidden", !activity.length);
       }

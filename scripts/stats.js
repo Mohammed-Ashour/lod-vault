@@ -289,12 +289,18 @@
   function showError(error) {
     console.warn("[LODVault] Could not load stats:", error?.message || error);
     document.documentElement.classList.add("stats-error");
+    // Toggle the hidden attribute (not just the CSS class) so role="alert"
+    // is announced by screen readers on the DOM change.
+    const card = document.getElementById("stats-error");
+    if (card) card.hidden = false;
     const status = document.getElementById("stats-status");
     if (status) status.textContent = "Couldn't load progress";
   }
 
   function hideError() {
     document.documentElement.classList.remove("stats-error");
+    const card = document.getElementById("stats-error");
+    if (card) card.hidden = true;
   }
 
   // ── "Saved" confirmation chips ──────────────────────────────

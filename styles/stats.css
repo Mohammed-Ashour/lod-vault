@@ -82,12 +82,15 @@ body {
 .section-note { color: var(--muted); font-size: var(--fs-xs); margin: 0 0 var(--s-2); }
 
 /* ── Error state ──────────────────────────────────────── */
+/* Visibility is toggled via the hidden attribute from JS so role="alert"
+   is announced on DOM change, not just a CSS class flip. */
 .error-card {
-  display: none;
+  display: flex;
   align-items: flex-start;
   gap: var(--s-3);
   border-color: var(--danger-line);
 }
+.error-card[hidden] { display: none; }
 .error-card .error-icon {
   width: 20px;
   height: 20px;
@@ -107,7 +110,6 @@ body {
 .error-actions { display: flex; gap: var(--s-2); margin-left: auto; align-self: center; flex: none; }
 .error-actions .btn-ghost, .error-actions .btn-primary { gap: var(--s-2); }
 
-html.stats-error .error-card { display: flex; }
 html.stats-error #summary-section,
 html.stats-error #heatmap-section,
 html.stats-error #forecast-section,
@@ -145,6 +147,9 @@ html.stats-error #stats-status { color: var(--danger); }
 .heatmap-months {
   position: relative;
   height: 18px;
+  /* Match the 2px row-gap after the header row in .heatmap-days so weekday
+     labels align with their cell rows. */
+  margin-bottom: 2px;
   font-size: var(--fs-xs);
   color: var(--muted);
 }

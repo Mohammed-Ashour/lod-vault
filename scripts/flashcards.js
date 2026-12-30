@@ -1316,8 +1316,8 @@ function onMcOptionClick(event) {
   const right = elements.mcOptions.querySelector('[data-correct="1"]');
   button.classList.add("is-picked", correct ? "is-correct" : "is-wrong");
   right?.classList.add("is-correct");
-  markChoice(right, "check", "Correct");
-  if (!correct) markChoice(button, "x", "Your pick");
+  markChoiceState(right, "check", "Correct");
+  if (!correct) markChoiceState(button, "x", "Your pick");
   elements.mcOptions.querySelectorAll("button").forEach((option) => { option.disabled = true; });
   const status = elements.mcOptions.querySelector(".mc-status");
   if (status) {
@@ -1347,7 +1347,7 @@ const MC_RIGHT_DELAY = 700;
 const MC_WRONG_DELAY = 1800;
 
 // Adds the "Correct" / "Your pick" label with its icon to an answered choice.
-function markChoice(button, icon, text) {
+function markChoiceState(button, icon, text) {
   if (!button || button.querySelector(".choice-state")) return;
   const label = document.createElement("span");
   label.className = "choice-state";
