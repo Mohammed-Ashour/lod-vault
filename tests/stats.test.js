@@ -233,6 +233,8 @@ test("a load failure shows an error card with Retry instead of endless Loading",
   const { dom, context } = await loadStatsPage({});
   const document = dom.window.document;
   assert.ok(!document.documentElement.classList.contains("stats-error"), "no error initially");
+  const card = document.getElementById("stats-error");
+  assert.ok(card.hidden, "error card hidden initially");
 
   const original = context.LodVaultStore.getEntries;
   context.LodVaultStore.getEntries = async () => { throw new Error("storage on fire"); };
@@ -240,7 +242,7 @@ test("a load failure shows an error card with Retry instead of endless Loading",
   assert.equal(result, null, "render returns null on failure");
   assert.ok(document.documentElement.classList.contains("stats-error"), "error class on html");
   assert.equal(document.getElementById("stats-status").textContent, "Couldn't load progress");
-  const card = document.getElementById("stats-error");
+  assert.ok(!card.hidden, "error card revealed via hidden attribute for role=alert announcement");
   assert.match(card.textContent, /couldn't be loaded/);
   assert.match(card.textContent, /saved words are safe/);
   assert.ok(document.getElementById("error-retry"), "has a Retry button");
@@ -250,6 +252,7 @@ test("a load failure shows an error card with Retry instead of endless Loading",
   context.LodVaultStore.getEntries = original;
   await context.LodVaultStats.render();
   assert.ok(!document.documentElement.classList.contains("stats-error"), "error cleared after retry");
+  assert.ok(card.hidden, "error card hidden again after recovery");
   assert.match(document.getElementById("stats-status").textContent, /saved words/);
 });
 

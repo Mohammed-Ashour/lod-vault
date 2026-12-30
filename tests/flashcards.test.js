@@ -338,6 +338,48 @@ test("multiple choice mode maps correct answers to Good and wrong answers to Har
   ]);
 });
 
+test("multiple choice wrong answer auto-advances after the read delay without a keypress", async () => {
+  const reviews = [];
+  const { dom } = await loadFlashcardsScript({
+    entries: [
+      makeEntry({ id: "A1", word: "Haus", translations: { en: "house" } }),
+      makeEntry({ id: "A2", word: "Waasser", translations: { en: "water" } }),
+      makeEntry({ id: "A3", word: "Bam", translations: { en: "tree" } }),
+      makeEntry({ id: "A4", word: "Sonn", translations: { en: "sun" } })
+    ],
+    storeOverrides: {
+      async recordFlashcardReview(entryId, rating) {
+        reviews.push({ entryId, rating });
+      }
+    }
+  });
+
+  const modeSelect = dom.window.document.getElementById("mode-select");
+  modeSelect.value = "mc";
+  modeSelect.dispatchEvent(new dom.window.Event("change"));
+  await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
+
+  const options = () => [...dom.window.document.querySelectorAll("#mc-options button")];
+
+  // Click a wrong answer and let the 1800ms timer fire on its own.
+  const wrong = options().find((button) => button.dataset.correct === "0");
+  wrong.click();
+  assert.ok(wrong.classList.contains("is-wrong"));
+
+  // At 900ms nothing is recorded yet (same as the Space test above).
+  await new Promise((resolve) => dom.window.setTimeout(resolve, 900));
+  assert.deepEqual(reviews, []);
+
+  // Wait past the full 1800ms wrong-answer delay. The timer alone must
+  // record the rating and advance — no keypress involved.
+  await new Promise((resolve) => dom.window.setTimeout(resolve, 1200));
+  assert.deepEqual(reviews, [{ entryId: "A1", rating: 1 }]);
+
+  // The next card is shown and unlocked for a fresh pick.
+  assert.equal(dom.window.document.getElementById("card-word").textContent, "Waasser");
+  assert.ok(options().every((button) => !button.disabled));
+});
+
 test("multiple choice drops a pick when the card changes before the delay elapses", async () => {
   const reviews = [];
   const { dom } = await loadFlashcardsScript({
