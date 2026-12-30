@@ -25,9 +25,9 @@
       min-height: 26px; padding: 0 10px; border-radius: 999px; border: 1px dashed var(--line-strong);
       background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
     }
-    .lv-tag-add:hover, .lv-tag-add:focus-visible { color: var(--text); border-color: var(--teal); }
+    .lv-tag-add:hover, .lv-tag-add:focus-visible { color: var(--text); border-color: var(--accent); }
     .lv-tag-input {
-      min-height: 26px; width: 150px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--teal);
+      min-height: 26px; width: 150px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--accent);
       background: transparent; color: var(--text); font: inherit; font-size: 12px;
     }
     .lv-tag-filter { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
@@ -36,7 +36,7 @@
       min-height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line-strong);
       background: transparent; color: var(--text-2, var(--muted)); font-size: 12px; font-weight: 600; cursor: pointer;
     }
-    .lv-tag-filter button[aria-pressed="true"] { border-color: var(--teal); color: var(--text); background: var(--tint, rgba(168,218,220,.07)); }
+    .lv-tag-filter button[aria-pressed="true"] { border-color: var(--accent); color: var(--text); background: var(--tint, rgba(168,218,220,.07)); }
     .lv-tag-filter .lv-save-deck { border-style: dashed; }
     .entry.lv-tag-hidden { display: none !important; }
   `;

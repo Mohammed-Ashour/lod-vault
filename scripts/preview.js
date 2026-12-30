@@ -194,7 +194,7 @@ function injectPreviewStyles(doc) {
       cursor: wait;
     }
     .preview-toggle-pill:hover:enabled {
-      border-color: var(--teal);
+      border-color: var(--accent);
       color: var(--text);
     }
     .preview-toggle-pill-icon {
@@ -213,8 +213,8 @@ function injectPreviewStyles(doc) {
     .preview-toggle-pill.is-fav:hover:enabled { background: rgba(226,195,103,0.14); }
     .preview-toggle-pill.is-study {
       background: rgba(57,167,196,0.08);
-      border-color: var(--teal);
-      color: var(--teal);
+      border-color: var(--accent);
+      color: var(--accent);
     }
     .preview-toggle-pill.is-study:hover:enabled { background: rgba(57,167,196,0.14); }
     .preview-delete-btn {
@@ -255,7 +255,7 @@ function injectPreviewStyles(doc) {
       line-height: 1.4;
     }
     .preview-note-status[data-tone="saving"],
-    .preview-note-status[data-tone="success"] { color: var(--teal); }
+    .preview-note-status[data-tone="success"] { color: var(--accent); }
     .preview-note-status[data-tone="error"] { color: var(--danger, #e6606a); }
     .note-toggle {
       display: inline-flex;
@@ -272,7 +272,7 @@ function injectPreviewStyles(doc) {
       transition: color 0.15s, opacity 0.15s;
     }
     .note-toggle:hover {
-      color: var(--teal);
+      color: var(--accent);
       opacity: 1;
     }
     .note-body.is-hidden,
@@ -308,7 +308,7 @@ function injectPreviewStyles(doc) {
     }
     .note-input:focus {
       outline: none;
-      border-color: var(--teal);
+      border-color: var(--accent);
     }
     .audio-btn {
       display: inline-flex;
@@ -328,16 +328,16 @@ function injectPreviewStyles(doc) {
     }
     .audio-btn:hover {
       background: rgba(57,167,196,0.12);
-      border-color: var(--teal);
-      color: var(--teal);
+      border-color: var(--accent);
+      color: var(--accent);
       transform: scale(1.08);
     }
     .audio-btn:active { transform: scale(0.95); }
     .audio-btn svg { width: 14px; height: 14px; }
     .audio-btn.is-playing {
       background: rgba(57,167,196,0.15);
-      border-color: var(--teal);
-      color: var(--teal);
+      border-color: var(--accent);
+      color: var(--accent);
       animation: audio-pulse 1s ease-in-out infinite;
     }
     .audio-btn.is-error {
