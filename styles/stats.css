@@ -1,8 +1,8 @@
 /* ────────────────────────────────────────────────────────────
    LODVault Progress: page layout only.
-   Summary tiles, a year heatmap, a 30-day forecast and word
-   breakdowns. Tokens in styles/tokens.css, shared components
-   in styles/components.css.
+   Summary strip, a year heatmap with month/weekday labels, a
+   30-day forecast and word breakdowns. Tokens in styles/tokens.css,
+   shared components in styles/components.css.
    ──────────────────────────────────────────────────────────── */
 
 body {
@@ -16,35 +16,46 @@ body {
   margin: var(--s-6) auto var(--s-10);
   padding: 0 var(--s-6);
   display: grid;
-  gap: var(--s-5);
+  gap: var(--s-4);
 }
 
-.stat-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+/* ── Summary strip (compact, one row) ─────────────────── */
+.summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
-  overflow: hidden;
+  padding: var(--s-3) var(--s-2);
 }
-.stat-tile {
-  display: grid;
-  gap: var(--s-1);
-  padding: var(--s-3) var(--s-4);
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  margin: 0 -1px -1px 0;
+.summary-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  padding: 0 var(--s-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  white-space: nowrap;
 }
-.stat-tile b {
-  font-family: var(--serif);
-  font-size: var(--fs-2xl);
-  font-weight: 500;
-  line-height: 1.1;
+.summary-item + .summary-item { border-left: 1px solid var(--line); }
+.summary-item b {
+  font-size: var(--fs-lg);
   color: var(--text);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.stat-label { color: var(--text-2); font-size: var(--fs-sm); }
-.stat-detail { color: var(--muted); font-size: var(--fs-xs); }
+.summary-item .sum-dim { color: var(--muted); font-size: var(--fs-xs); }
+.summary-item .i { color: var(--accent-lt); align-self: center; width: 14px; height: 14px; }
+
+/* ── Main grid: two columns on wide screens ────────────── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 392px;
+  gap: var(--s-4);
+  align-items: start;
+}
+.stats-col { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
 
 .stats-card {
   background: var(--surface);
@@ -60,20 +71,90 @@ body {
   font-size: var(--fs-xl);
   color: var(--text);
 }
+.card-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  margin-bottom: var(--s-3);
+}
+.card-head h2 { margin: 0; }
+.card-aside { margin-left: auto; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
 .section-note { color: var(--muted); font-size: var(--fs-xs); margin: 0 0 var(--s-2); }
+
+/* ── Error state ──────────────────────────────────────── */
+.error-card {
+  display: none;
+  align-items: flex-start;
+  gap: var(--s-3);
+  border-color: var(--danger-line);
+}
+.error-card .error-icon {
+  width: 20px;
+  height: 20px;
+  color: var(--danger);
+  margin-top: 2px;
+  flex: none;
+}
+.error-text { min-width: 0; }
+.error-text h2 {
+  font-family: var(--sans);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  margin: 0 0 2px;
+  color: var(--text);
+}
+.error-text p { font-size: var(--fs-sm); color: var(--text-2); margin: 0; }
+.error-actions { display: flex; gap: var(--s-2); margin-left: auto; align-self: center; flex: none; }
+.error-actions .btn-ghost, .error-actions .btn-primary { gap: var(--s-2); }
+
+html.stats-error .error-card { display: flex; }
+html.stats-error #summary-section,
+html.stats-error #heatmap-section,
+html.stats-error #forecast-section,
+html.stats-error #breakdown-section { display: none; }
+html.stats-error .stats-grid { grid-template-columns: 1fr 1fr; }
+html.stats-error #stats-status { color: var(--danger); }
+
+/* ── Saved confirmation chip ──────────────────────────── */
+.saved-chip { margin-left: auto; align-self: center; flex: none; }
+.saved-chip .i { width: 14px; height: 14px; }
 
 /* ── Heatmap ─────────────────────────────────────────── */
 /* Cell size and gap are chart geometry, not layout spacing. */
-.heatmap-scroll { overflow-x: auto; padding-bottom: var(--s-1); }
+.heatmap-wrap {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  column-gap: var(--s-1);
+  align-items: start;
+}
+.heatmap-days {
+  display: grid;
+  grid-template-rows: 18px repeat(7, 12px);
+  row-gap: 2px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  line-height: 12px;
+  text-align: right;
+  padding-right: var(--s-1);
+}
+.heatmap-days span:first-child { height: 18px; }
+.heatmap-scroll { overflow-x: auto; padding-bottom: var(--s-1); min-width: 0; }
 /* When the year doesn't fit, start scrolled to the most recent weeks. */
-.heatmap-scroll { direction: rtl; display: flex; }
-.heatmap-scroll > .heatmap-grid { direction: ltr; }
+.heatmap-scroll { direction: rtl; }
+.heatmap-inner { direction: ltr; width: max-content; min-width: 100%; }
+.heatmap-months {
+  position: relative;
+  height: 18px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.heatmap-months span { position: absolute; top: 0; white-space: nowrap; }
 .heatmap-grid {
   display: grid;
   grid-template-rows: repeat(7, 12px);
   grid-auto-flow: column;
   grid-auto-columns: 12px;
-  gap: 3px;
+  gap: 2px;
   width: max-content;
 }
 .heat-cell {
@@ -84,36 +165,39 @@ body {
   border-radius: 3px;
   line-height: 1;
   color: var(--text);
-  background: var(--tint);
+  background: var(--tint-strong);
 }
 .heat-cell .heat-freeze { width: 10px; height: 10px; stroke-width: 2.25; }
 .heat-cell.is-pad { visibility: hidden; }
-.heat-cell.level-1 { background: color-mix(in srgb, var(--accent) 30%, transparent); }
-.heat-cell.level-2 { background: color-mix(in srgb, var(--accent) 55%, transparent); }
-.heat-cell.level-3 { background: color-mix(in srgb, var(--accent) 80%, transparent); }
+/* Blend with the surface (not transparent) so levels read the same in both themes. */
+.heat-cell.level-1 { background: color-mix(in srgb, var(--accent) 30%, var(--surface)); }
+.heat-cell.level-2 { background: color-mix(in srgb, var(--accent) 55%, var(--surface)); }
+.heat-cell.level-3 { background: color-mix(in srgb, var(--accent) 80%, var(--surface)); }
 .heat-cell.level-4 { background: var(--accent); }
-.heat-cell.is-frozen { box-shadow: inset 0 0 0 1px var(--accent-lt); }
+.heat-cell.is-frozen { box-shadow: inset 0 0 0 1.5px var(--accent-lt); background: transparent; }
 .heat-cell.is-rest { box-shadow: inset 0 0 0 1px var(--line-strong); background: transparent; }
 .heat-legend {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s-2);
-  margin-top: var(--s-2);
+  margin-top: var(--s-3);
   color: var(--muted);
   font-size: var(--fs-xs);
 }
+.heat-legend .heat-cell { display: inline-block; }
 
 /* ── Forecast ────────────────────────────────────────── */
 .forecast-bars {
   list-style: none;
   margin: 0;
   padding: 0;
-  height: 120px;
+  height: 96px;
   display: grid;
   grid-template-columns: repeat(30, minmax(6px, 1fr));
   align-items: end;
-  gap: 3px;
+  gap: 4px;
+  border-bottom: 1px solid var(--line-strong);
 }
 .forecast-day {
   position: relative;
@@ -127,17 +211,41 @@ body {
   display: block;
   min-height: 2px;
   border-radius: var(--r-xs) var(--r-xs) 0 0;
-  background: var(--accent);
+  background: color-mix(in srgb, var(--accent) 65%, var(--surface));
 }
-.forecast-day:first-child .forecast-bar { background: var(--warn); }
+.forecast-day.is-today .forecast-bar { background: var(--accent-h); }
+.forecast-day.is-zero .forecast-bar {
+  min-height: 0;
+  height: 0 !important;
+  background: transparent;
+}
+.forecast-day.is-zero::after {
+  content: "";
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--line-strong);
+  margin: 0 auto 3px;
+}
 .forecast-count {
   text-align: center;
   font-size: var(--fs-xs);
   line-height: 1.2;
-  color: var(--muted);
+  color: var(--text-2);
   min-height: var(--s-4);
   font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
+.forecast-axis {
+  display: grid;
+  grid-template-columns: repeat(30, minmax(6px, 1fr));
+  gap: 4px;
+  margin-top: 6px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.forecast-axis span { white-space: nowrap; overflow: visible; }
 
 /* ── Breakdown ───────────────────────────────────────── */
 .breakdown-wrap { display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
@@ -187,10 +295,20 @@ body {
 .time-input:disabled { opacity: 0.5; }
 #reminder-status.is-error { color: var(--danger); }
 
+@media (max-width: 900px) {
+  .stats-grid { grid-template-columns: 1fr; }
+  html.stats-error .stats-grid { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 640px) {
   .stats-body { padding: 0 var(--s-3); margin-top: var(--s-4); }
   .stats-card { padding: var(--s-4); }
   .breakdown th, .breakdown td { padding-inline: var(--s-1); }
-  .stat-tile b { font-size: var(--fs-xl); }
-  .forecast-bars { height: 90px; gap: 2px; }
+  .forecast-bars { height: 80px; gap: 2px; }
+  .forecast-axis { gap: 2px; }
+  .summary-strip { flex-direction: column; align-items: stretch; padding: var(--s-2); }
+  .summary-item { padding: var(--s-1) var(--s-2); white-space: normal; flex-wrap: wrap; }
+  .summary-item + .summary-item { border-left: 0; border-top: 1px solid var(--line); }
+  .error-card { flex-wrap: wrap; }
+  .error-actions { margin-left: 0; width: 100%; }
 }
