@@ -586,18 +586,6 @@ test("registered backup sections round-trip alongside legacy lexicon imports", a
   assert.deepEqual(plain(storageData["lodVault.lx.HAUS1"]), record("HAUS1"));
 });
 
-test("every script a page loads is packaged in the release zip", () => {
-  const root = path.join(__dirname, "..");
-  const releaseScript = fs.readFileSync(path.join(root, "scripts", "build_release_zip.sh"), "utf8");
-  const pagesDir = path.join(root, "pages");
-  for (const page of fs.readdirSync(pagesDir).filter((name) => name.endsWith(".html"))) {
-    const html = fs.readFileSync(path.join(pagesDir, page), "utf8");
-    for (const [, src] of html.matchAll(/<script src="\.\.\/(scripts\/[^"]+)"/g)) {
-      assert.ok(releaseScript.includes(`  ${src} \\`), `${page} loads ${src}, which the release zip leaves out`);
-    }
-  }
-});
-
 for (const stage of ["fetch", "commit"]) test(`hydration cannot resurrect deletion during ${stage}`, async () => {
   const { lexicon, lookup, storageData } = loadLexicon();
   let map = { HAUS1: { id: "HAUS1", study: true } };

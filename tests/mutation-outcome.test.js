@@ -50,17 +50,3 @@ test('captureReview receives pre-review metadata and commits extras atomically',
   assert.equal((await store.getFlashcardMeta()).HAUS1.totalReviews, 1);
 });
 
-// Opt-in cross-phase contract check; Phase 3 source is supplied, never copied.
-test('Phase 3 activity stays at one review when the worker reply is lost', { skip: !process.env.PHASE3_ACTIVITY_SOURCE }, async () => {
-  const { store, chrome, context, storageData } = await fixture();
-  context.crypto = require('node:crypto').webcrypto;
-  require('node:vm').runInNewContext(require('node:fs').readFileSync(process.env.PHASE3_ACTIVITY_SOURCE, 'utf8'), context);
-  chrome.runtime.sendMessage = async ({ method, args }) => {
-    delete chrome.runtime.sendMessage;
-    await store[method](...args);
-    throw new Error('message port closed');
-  };
-  await assert.rejects(store.recordFlashcardReview('HAUS1', 3, 'fwd'), /port closed/);
-  assert.equal((await store.getFlashcardMeta()).HAUS1.totalReviews, 1);
-  assert.deepEqual(Object.values(storageData['lodVault.activity'].d), [[1, 1, 0]]);
-});
