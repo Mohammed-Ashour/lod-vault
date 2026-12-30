@@ -73,7 +73,7 @@
 
       root = document.createElement("div");
       root.id = ROOT_ID;
-      root.innerHTML = `
+      LodVaultStore.setHtml(root, `
         <div class="lodvault-lens-backdrop"></div>
         <section class="lodvault-lens-panel" role="dialog" aria-modal="true" aria-labelledby="lodvault-lens-title" tabindex="-1">
           <header class="lodvault-lens-header">
@@ -112,7 +112,7 @@
           </div>
           <div class="lodvault-lens-sentence is-hidden"></div>
         </section>
-      `;
+      `);
 
       root.addEventListener("click", (event) => {
         const closeButton = event.target.closest(".lodvault-lens-close, .lodvault-lens-backdrop");
