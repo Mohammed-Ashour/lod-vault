@@ -205,7 +205,7 @@
         const wordChip = event.target.closest(".lodvault-lens-word-chip[data-word-idx]");
         if (wordChip) {
           const idx = wordChip.dataset.wordIdx;
-          const accordionItem = root.querySelector(`.lodvault-lens-accordion-item[data-word-idx="${idx}"]`);
+          const accordionItem = root.querySelector(`.lodvault-lens-accordion-item[data-word-idx="${CSS.escape(idx)}"]`);
           if (accordionItem) {
             accordionItem.classList.add("lodvault-lens-accordion-open");
             accordionItem.querySelector(".lodvault-lens-accordion-header")?.setAttribute("aria-expanded", "true");
@@ -456,7 +456,7 @@
 
     function renderSentenceError(message) {
       const root = ensureRoot();
-      LodVaultStore.setHtml(root.querySelector(".lodvault-lens-sentence"), `<p class="lodvault-lens-accordion-hint">${message}</p>`);
+      LodVaultStore.setHtml(root.querySelector(".lodvault-lens-sentence"), `<p class="lodvault-lens-accordion-hint">${LodVaultStore.escapeHtml(message)}</p>`);
       showSentenceMode();
     }
 

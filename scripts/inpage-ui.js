@@ -56,6 +56,18 @@
     return svg;
   }
 
+  // Minimal HTML escaper for markup strings. This file cannot rely on
+  // LodVaultStore.escapeHtml: it also loads in contexts where shared.js has
+  // not run yet.
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   /** Icon as markup, for templates that go through LodVaultStore.setHtml. */
   function iconMarkup(name, opts = {}) {
     const shapes = ICONS[name];
@@ -64,7 +76,7 @@
       const attrText = Object.entries(attrs).map(([key, value]) => `${key}="${value}"`).join(" ");
       return `<${tag} ${attrText}></${tag}>`;
     }).join("");
-    return `<svg viewBox="0 0 24 24" class="${classesFor(name, opts)}" aria-hidden="true" focusable="false">${body}</svg>`;
+    return `<svg viewBox="0 0 24 24" class="${escapeHtml(classesFor(name, opts))}" aria-hidden="true" focusable="false">${body}</svg>`;
   }
 
   /** Replace an element's children with one icon. */

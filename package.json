@@ -5,7 +5,7 @@
   "description": "Tests and development tooling for the LODVault browser extension.",
   "type": "commonjs",
   "scripts": {
-    "pretest": "node scripts/build-inpage-tokens.mjs --check",
+    "pretest": "node scripts/build-inpage-tokens.mjs --check && node scripts/build-background.mjs --check",
     "test": "node --test",
     "test:ui": "node scripts/verify-ui-layout.mjs",
     "test:popup": "node scripts/verify-popup-window.mjs",
