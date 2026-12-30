@@ -11,15 +11,6 @@
     return getUi()?.iconMarkup(name, opts) || "";
   }
 
-  function escapeText(value) {
-    return String(value ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-  }
-
   /** Always-visible translation list for single-word mode (EN/FR/DE…). */
   function buildTranslationsMarkup(entry, store) {
     const translations = entry?.translations || {};
@@ -31,8 +22,8 @@
       .map((lang) => {
         const label = store?.TRANSLATION_LANGUAGE_LABELS?.[lang] || lang.toUpperCase();
         const value = String(translations[lang]).split(" · ").join(", ");
-        return `<dt class="lodvault-lens-tr-lang" title="${escapeText(label)}">${escapeText(lang.toUpperCase())}</dt>`
-          + `<dd class="lodvault-lens-tr-value">${escapeText(value)}</dd>`;
+        return `<dt class="lodvault-lens-tr-lang" title="${LodVaultStore.escapeHtml(label)}">${LodVaultStore.escapeHtml(lang.toUpperCase())}</dt>`
+          + `<dd class="lodvault-lens-tr-value">${LodVaultStore.escapeHtml(value)}</dd>`;
       });
     return rows.length ? `<dl class="lodvault-lens-translations">${rows.join("")}</dl>` : "";
   }

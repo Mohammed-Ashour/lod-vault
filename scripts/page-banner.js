@@ -244,7 +244,7 @@
       if (!banner) {
         banner = document.createElement("section");
         banner.id = BANNER_ID;
-        banner.innerHTML = `
+        store.setHtml(banner, `
           <div class="lodw-row">
             <span class="lodw-brand"><b>LOD</b>Vault</span>
             <div class="lodw-head">
@@ -270,7 +270,7 @@
           </div>
           <div class="lodw-meta">Save to enable notes.</div>
           <p class="lodw-action-feedback is-hidden" role="status" aria-live="polite"></p>
-        `;
+        `);
 
         const ui = getUi();
         ui?.bindTheme(banner);
