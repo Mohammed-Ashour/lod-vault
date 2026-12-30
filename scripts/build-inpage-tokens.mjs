@@ -4,10 +4,9 @@
 // tokens.css (it targets :root and html.light of the host page). This script
 // copies every token 1:1 under an `--lv-` prefix, scoped to LODVault's own
 // injected root elements only, never the host page's :root.
-// tests/content-inpage-ui.test.js fails when the generated file is stale.
 //
-//   node scripts/build-inpage-tokens.mjs          write the file
-//   node scripts/build-inpage-tokens.mjs --check  exit 1 when stale
+//   npm run build:inpage-tokens          write the file
+//   npm run build:inpage-tokens -- --check  exit 1 when stale (wired into npm test)
 //
 // Theme: dark by default, light when the OS prefers light, and an explicit
 // data-lv-theme="light|dark" on a root (set from chrome.storage.local

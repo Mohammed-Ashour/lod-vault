@@ -2,8 +2,8 @@
 // (article banner, LOD Lens). Content scripts cannot load scripts/icons.js:
 // its auto-hydrate would rewrite the host page's own [data-icon] elements.
 // So this file carries the subset of icons the in-page surfaces need, with
-// the exact same paths (one stroke family; tests/content-inpage-ui.test.js
-// checks they match icons.js), plus the theme binding for --lv-* tokens.
+// the exact same paths (one stroke family), plus the theme binding for
+// --lv-* tokens.
 (() => {
   if (globalThis.LodVaultInpageUi) return;
 
