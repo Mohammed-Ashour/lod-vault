@@ -314,6 +314,13 @@
       elements.currentWord = document.getElementById("current-word");
       elements.currentAudio = document.getElementById("current-audio");
       elements.currentMeta = document.getElementById("current-meta");
+      elements.currentPos = document.getElementById("current-pos");
+      elements.currentExample = document.getElementById("current-example");
+      elements.currentDetails = document.getElementById("current-details");
+      elements.todayCurrent = document.getElementById("today-current");
+      elements.todayCurrentWord = document.getElementById("today-current-word");
+      elements.todayCurrentGloss = document.getElementById("today-current-gloss");
+      elements.todayTabCount = document.getElementById("today-tab-count");
       elements.currentMeanings = document.getElementById("current-meanings");
       elements.currentFavorite = document.getElementById("current-favorite");
       elements.currentStudy = document.getElementById("current-study");
@@ -342,10 +349,6 @@
       elements.studySummary = document.getElementById("study-summary");
       elements.studyActivity = document.getElementById("study-activity");
       elements.startDueReview = document.getElementById("start-due-review");
-      elements.backupWarning = document.getElementById("backup-warning");
-      elements.backupWarningMessage = document.getElementById("backup-warning-message");
-      elements.backupWarningAction = document.getElementById("backup-warning-action");
-      elements.dataSettings = document.getElementById("data-settings");
       elements.exportJson = document.getElementById("export-json");
       elements.importJson = document.getElementById("import-json");
       elements.importBrowserHistory = document.getElementById("import-browser-history");
@@ -364,7 +367,6 @@
       elements.restoreCancel = document.getElementById("restore-cancel");
       elements.portableBackupCard = document.getElementById("portable-backup-card");
       elements.portableBackupChip = document.getElementById("portable-backup-chip");
-      elements.portableBackupNowButton = document.getElementById("portable-backup-now");
       elements.portableBackupStatus = document.getElementById("portable-backup-status");
       elements.searchInput = document.getElementById("search-input");
       elements.searchStatus = document.getElementById("search-status");
@@ -402,9 +404,7 @@
       elements.exportHtml.addEventListener("click", ctx.backup.exportHtml);
       elements.exportAnki.addEventListener("click", ctx.backup.exportAnki);
       elements.startDueReview?.addEventListener("click", ctx.study.startDueReview);
-      elements.backupWarningAction?.addEventListener("click", ctx.backup.exportJson);
       elements.exportJson.addEventListener("click", ctx.backup.exportJson);
-      elements.portableBackupNowButton?.addEventListener("click", ctx.backup.exportJson);
       elements.importJson.addEventListener("click", () => elements.importJsonFile.click());
       elements.importBrowserHistory?.addEventListener("click", ctx.backup.importFromBrowserHistory);
       elements.importHistoryRange?.addEventListener("change", ctx.backup.onHistoryImportRangeChange);

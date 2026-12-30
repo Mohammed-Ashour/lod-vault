@@ -16,30 +16,43 @@
     <header class="popup-head">
       <div class="wordmark"><b>LOD</b>Vault</div>
       <nav class="popup-nav" aria-label="Extension pages">
-        <button type="button" id="open-flashcards" class="text-link">Flashcards</button>
-        <button type="button" id="open-preview" class="text-link">Vault</button>
-        <button type="button" id="open-stats" class="text-link" title="Streak, forecast and retention">Progress</button>
-        <button type="button" class="icon-btn theme-btn" aria-label="Switch to light">☀</button>
+        <button type="button" id="open-flashcards" class="icon-btn" aria-label="Open Flashcards" title="Flashcards"><span data-icon="cards"></span></button>
+        <button type="button" id="open-preview" class="icon-btn" aria-label="Open Vault" title="Vault"><span data-icon="library"></span></button>
+        <button type="button" id="open-stats" class="icon-btn" aria-label="Open Progress" title="Progress: streak, forecast and retention"><span data-icon="chart"></span></button>
+        <button type="button" class="icon-btn theme-btn" aria-label="Switch to light" title="Switch to light"><span data-icon="sun"></span></button>
       </nav>
     </header>
 
-    <section id="study-card" class="today-panel">
-      <div class="today-main">
-        <div class="today-copy">
-          <p class="today-label">Today</p>
-          <p id="study-summary" class="today-summary" aria-live="polite">Loading…</p>
-          <p id="study-activity" class="today-activity is-hidden"></p>
-        </div>
-        <button id="start-due-review" class="btn-primary" type="button">Start review</button>
-      </div>
-    </section>
-
     <nav class="popup-tabs" aria-label="Popup sections" role="tablist">
-      <button type="button" id="words-tab" class="popup-tab is-active" data-pane="words" role="tab" aria-selected="true" aria-controls="words-pane">Words</button>
-      <button type="button" id="stats-tab" class="popup-tab" data-pane="stats" role="tab" tabindex="-1" aria-selected="false" aria-controls="stats-pane">Stats &amp; data</button>
+      <button type="button" id="today-tab" class="popup-tab is-active" data-pane="today" role="tab" aria-selected="true" aria-controls="today-pane">Today<span id="today-tab-count" class="popup-tab-count is-hidden"></span></button>
+      <button type="button" id="words-tab" class="popup-tab" data-pane="words" role="tab" tabindex="-1" aria-selected="false" aria-controls="words-pane">Words</button>
+      <button type="button" id="stats-tab" class="popup-tab" data-pane="stats" role="tab" tabindex="-1" aria-selected="false" aria-controls="stats-pane">Data</button>
     </nav>
 
-    <section id="words-pane" class="popup-pane is-active" data-pane="words" role="tabpanel" aria-labelledby="words-tab">
+    <section id="today-pane" class="popup-pane pane-scroll is-active" data-pane="today" role="tabpanel" aria-labelledby="today-tab">
+      <section id="study-card" class="card today-card" aria-label="Today's review">
+        <p id="study-summary" class="today-summary" aria-live="polite">Loading…</p>
+        <div id="study-activity" class="today-activity is-hidden"></div>
+        <button id="start-due-review" class="btn-primary today-start" type="button">Start review</button>
+      </section>
+
+      <div class="card statline today-stats" role="group" aria-label="Vault summary">
+        <div class="stat"><b id="favorite-count">0</b><span>Favorites</span></div>
+        <div class="stat"><b id="study-count">0</b><span>Study</span></div>
+        <div class="stat"><b id="history-count">0</b><span>History</span></div>
+        <div class="stat"><b id="total-count">0</b><span>Total</span></div>
+      </div>
+
+      <section id="today-current" class="card today-current is-hidden" aria-labelledby="today-current-label">
+        <div class="today-current-copy">
+          <p id="today-current-label" class="today-current-label">Open in this tab</p>
+          <p class="today-current-word"><span id="today-current-word" lang="lb"></span> <span id="today-current-gloss" class="today-current-gloss"></span></p>
+        </div>
+        <button type="button" id="today-current-show" class="text-link">Show in Words</button>
+      </section>
+    </section>
+
+    <section id="words-pane" class="popup-pane" data-pane="words" role="tabpanel" aria-labelledby="words-tab">
 
       <div class="search-source-switch" role="radiogroup" aria-label="Search source">
         <button type="button" id="search-source-vault" class="is-active" role="radio" aria-checked="true" aria-controls="vault-search-results">My vault</button>
@@ -56,198 +69,175 @@
       <div class="search-meta-row">
         <span id="search-status" class="search-status muted" aria-live="polite">Loading…</span>
         <span id="search-local-hint" class="muted">On this device</span>
-      <div id="lod-search-language-row" class="lookup-language-row is-hidden">
-        <label class="sr-only" for="lod-search-language">Search language</label>
-        <select id="lod-search-language" class="select">
-          <option value="all">All languages</option>
-          <option value="lb">Lëtzebuergesch</option>
-          <option value="en">English</option>
-          <option value="fr">Français</option>
-          <option value="de">Deutsch</option>
-          <option value="pt">Português</option>
-          <option value="nl">Nederlands</option>
-        </select>
-      </div>
-
+        <div id="lod-search-language-row" class="lookup-language-row is-hidden">
+          <label class="sr-only" for="lod-search-language">Search language</label>
+          <select id="lod-search-language" class="select">
+            <option value="all">All languages</option>
+            <option value="lb">Lëtzebuergesch</option>
+            <option value="en">English</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="pt">Português</option>
+            <option value="nl">Nederlands</option>
+          </select>
+        </div>
       </div>
 
       <div id="words-scroll" class="words-scroll" tabindex="0" aria-label="Word results">
-      <details id="current-page-card" class="capture-card is-empty">
-        <summary class="capture-summary">
-        <p class="capture-label">Currently open</p>
-        <div class="word-head">
-          <h2 id="current-word">—</h2>
-        </div>
-        <p id="current-meta" class="capture-meta muted">Open a word on <code>lod.lu/artikel/…</code></p>
-        <span class="capture-chevron" aria-hidden="true"><span data-icon="chevron-down" data-icon-size="sm"></span></span>
-        </summary>
-        <div class="capture-body">
-          <button type="button" id="current-audio" class="audio-btn" aria-label="Play pronunciation" title="Play pronunciation" style="display:none"><span data-icon="audio" data-icon-size="sm"></span></button>
-        <div id="current-meanings" class="item-meanings"></div>
-        <div class="word-actions">
-          <div class="word-toggles">
-            <button type="button" id="current-favorite" class="toggle-pill toggle-fav" disabled aria-pressed="false" aria-label="Favorite" title="Add to favorites">
-              <span class="toggle-pill-icon"><span data-icon="star" data-icon-size="sm"></span></span><span class="toggle-pill-label">Favorite</span>
-            </button>
-            <button type="button" id="current-study" class="toggle-pill toggle-study" disabled aria-pressed="false" aria-label="Study list" title="Add to study list">
-              <span class="toggle-pill-icon"><span data-icon="plus" data-icon-size="sm"></span></span><span class="toggle-pill-label">Study</span>
-            </button>
+        <section id="lod-search-results" class="is-hidden" aria-label="LOD dictionary results" aria-busy="false">
+          <div id="lod-results-list" class="lookup-results" aria-live="polite"></div>
+        </section>
+
+        <div id="vault-search-results" class="word-list">
+          <article id="current-page-card" class="word-item current-item is-empty" aria-labelledby="current-word">
+            <button type="button" id="current-audio" class="audio-btn" aria-label="Play pronunciation" title="Play pronunciation" style="display:none"><span data-icon="audio" data-icon-size="sm"></span></button>
+            <div class="word-item-head">
+              <h2 id="current-word" class="word-title" lang="lb">—</h2>
+              <span id="current-pos" class="word-pos"></span>
+              <span class="chip current-chip">Open in this tab</span>
+              <button type="button" id="current-delete" class="icon-btn word-delete is-hidden" disabled aria-label="Delete word" title="Delete saved word"><span data-icon="trash" data-icon-size="sm"></span></button>
+            </div>
+            <div id="current-meanings" class="item-meanings"></div>
+            <div class="word-actions">
+              <button type="button" id="current-favorite" class="toggle-pill toggle-fav" disabled aria-pressed="false" title="Add to favorites">
+                <span class="toggle-pill-icon"><span data-icon="star" data-icon-size="sm"></span></span><span class="toggle-pill-label">Favorite</span>
+              </button>
+              <button type="button" id="current-study" class="toggle-pill toggle-study" disabled aria-pressed="false" title="Add to study list">
+                <span class="toggle-pill-icon"><span data-icon="plus" data-icon-size="sm"></span></span><span class="toggle-pill-label">Study</span>
+              </button>
+              <span id="current-meta" class="word-meta"></span>
+            </div>
+            <details id="current-details" class="saved-details">
+              <summary><span class="disclosure-chevron" aria-hidden="true"><span data-icon="chevron-right" data-icon-size="sm"></span></span>Example &amp; note</summary>
+              <p id="current-example" class="item-example is-hidden" lang="lb"></p>
+              <div class="note-section current-note-section">
+                <label class="note-label" for="current-note">Note</label>
+                <textarea id="current-note" class="note-input" placeholder="Save this word to add a note..." disabled></textarea>
+                <p id="current-note-status" class="note-status muted" aria-live="polite">Open a word on lod.lu to add a note.</p>
+              </div>
+            </details>
+          </article>
+
+          <div id="saved-list" class="saved-list"></div>
+
+          <div id="empty-state" class="empty-state is-hidden">
+            <h3>No saved words yet</h3>
+            <p>Use Search LOD or open a word on <b>lod.lu</b> to save it here.</p>
           </div>
-          <button type="button" id="current-delete" class="icon-btn is-danger" disabled aria-label="Remove word" title="Remove saved word">
-            <span data-icon="x"></span>
-          </button>
+          <div id="no-results" class="empty-state is-hidden">
+            <h3>No matches</h3>
+            <p>No saved words match. Try Search LOD to find a new word.</p>
+          </div>
         </div>
-        <div class="note-section current-note-section">
-          <label class="note-label" for="current-note">Note</label>
-          <textarea id="current-note" class="note-input" placeholder="Save this word to add a note..." disabled></textarea>
-          <p id="current-note-status" class="note-status muted" aria-live="polite">Open a word on lod.lu to add a note.</p>
-        </div>
-        </div>
-      </details>
-
-      <section id="lod-search-results" class="is-hidden" aria-label="LOD dictionary results" aria-busy="false">
-        <div id="lod-results-list" class="lookup-results" aria-live="polite"></div>
-      </section>
-
-      <div id="vault-search-results">
-        <div id="saved-list" class="saved-list"></div>
-
-        <div id="empty-state" class="empty-state is-hidden">
-          <h3>No saved words yet</h3>
-          <p>Use Search LOD or open a word on <b>lod.lu</b> to save it here.</p>
-        </div>
-        <div id="no-results" class="empty-state is-hidden">
-          <h3>No matches</h3>
-          <p>No saved words match. Try Search LOD to find a new word.</p>
-        </div>
-      </div>
       </div>
     </section>
 
-    <section id="stats-pane" class="popup-pane" data-pane="stats" role="tabpanel" aria-labelledby="stats-tab">
+    <section id="stats-pane" class="popup-pane pane-scroll" data-pane="stats" role="tabpanel" aria-labelledby="stats-tab">
 
-      <div id="backup-warning" class="backup-warning is-hidden" role="status" aria-live="polite">
-        <span id="backup-warning-message" class="backup-warning-message"></span>
-        <button id="backup-warning-action" class="text-link backup-warning-action" type="button">Back up now</button>
-      </div>
-
-      <details id="data-settings" class="data-settings">
-        <summary class="data-settings-summary">
-          <span class="data-settings-chevron" aria-hidden="true"><span data-icon="chevron-right" data-icon-size="sm"></span></span>
-          <span class="data-settings-label">Data &amp; settings</span>
-        </summary>
-
-        <section class="sync-row" aria-labelledby="sync-languages-title">
-          <p class="section-title" id="sync-languages-title">Sync languages</p>
-          <p class="helper-text muted">Only these languages are synced. This device keeps every saved translation.</p>
-          <div id="sync-language-chips" class="sync-language-chips" role="group" aria-label="Sync languages"></div>
-          <div class="sync-language-meta">
-            <p id="sync-language-count" class="muted">3 of 3 selected</p>
-            <p id="sync-language-capacity" class="muted">Sync: 0 / 100 KB used</p>
-            <div id="sync-capacity-bar" class="sync-capacity-bar">
-              <div id="sync-capacity-fill" class="sync-capacity-fill" style="width: 0%"></div>
-            </div>
-          </div>
-          <div class="sync-actions-row">
-            <button id="sync-now" class="btn-ghost" type="button">Sync now</button>
-            <button id="sync-pull" class="btn-ghost" type="button">Pull synced data</button>
-          </div>
-          <p id="sync-now-status" class="helper-text muted sync-now-status" aria-live="polite"></p>
-          <button id="sync-retry" class="text-link sync-retry is-hidden" type="button">Retry sync</button>
-          <p id="sync-verified-status" class="helper-text muted sync-verified-status" aria-live="polite"></p>
-          <p id="sync-health-status" class="helper-text muted sync-health-status is-hidden" aria-live="polite"></p>
-        </section>
-
-        <div class="tools-row">
-          <button id="export-json" class="btn-ghost">Backup JSON</button>
-          <button id="import-json" class="btn-ghost">Restore JSON</button>
-          <button id="import-browser-history" class="btn-ghost">Import history</button>
+      <section class="card setting-row auto-mode-card" aria-labelledby="auto-mode-title">
+        <div class="setting-copy">
+          <h2 id="auto-mode-title" class="card-title">Auto mode</h2>
+          <p id="auto-mode-meta" class="card-copy">Saves every visited word to Study and History.</p>
         </div>
+        <button id="toggle-auto-mode" class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="auto-mode-title" aria-describedby="auto-mode-meta"><span class="switch-knob" aria-hidden="true"></span></button>
+      </section>
 
-        <div class="history-import-row backup-options-row">
-          <label class="history-import-label backup-lexicon-option" for="export-include-lexicon">
+      <section id="portable-backup-card" class="card backup-card is-neutral" aria-labelledby="portable-backup-title">
+        <div class="card-section">
+          <div class="card-head">
+            <div class="card-head-copy">
+              <h2 id="portable-backup-title" class="card-title">JSON backup</h2>
+              <p id="portable-backup-status" class="card-copy portable-backup-copy" aria-live="polite">Portable backup: checking status…</p>
+            </div>
+            <span id="portable-backup-chip" class="status-chip is-neutral">Never</span>
+          </div>
+          <div class="card-actions">
+            <button id="export-json" class="btn-ghost" type="button"><span data-icon="download" data-icon-size="sm"></span>Back up now</button>
+            <button id="import-json" class="btn-ghost" type="button"><span data-icon="upload" data-icon-size="sm"></span>Restore JSON…</button>
+          </div>
+          <label class="check-row backup-lexicon-option" for="export-include-lexicon">
             <input id="export-include-lexicon" type="checkbox">
             <span>Include dictionary details in the backup (bigger file)</span>
           </label>
         </div>
 
-        <div id="import-history-range-row" class="history-import-row">
-          <label class="history-import-label" for="import-history-range">History range</label>
-          <select id="import-history-range" class="select history-import-select">
-            <option value="7d">Last 7 days</option>
-            <option value="30d">Last 30 days</option>
-            <option value="90d">Last 90 days</option>
-            <option value="365d">Last year</option>
-            <option value="all" selected>All time</option>
-          </select>
-        </div>
-
-        <div class="tools-row">
-          <button id="export-html" class="btn-ghost">Export HTML</button>
-          <button id="export-anki" class="btn-ghost">Export Anki</button>
-        </div>
-
-        <section id="restore-preview" class="restore-preview is-hidden" aria-labelledby="restore-preview-title">
-          <div class="restore-preview-header">
-            <div class="restore-preview-heading">
-              <p class="section-title">Restore backup</p>
-              <h3 id="restore-preview-title">Backup file</h3>
-            </div>
+        <section id="restore-preview" class="card-section restore-preview is-hidden" aria-labelledby="restore-preview-title">
+          <div class="card-head">
+            <h3 id="restore-preview-title" class="card-subtitle">Backup file</h3>
             <span id="restore-preview-chip" class="status-chip is-neutral">Review</span>
           </div>
-          <p id="restore-preview-summary" class="restore-preview-copy"></p>
+          <p id="restore-preview-summary" class="card-copy restore-preview-copy"></p>
           <ul id="restore-preview-details" class="restore-preview-details"></ul>
-          <div class="restore-preview-actions">
+          <div class="card-actions">
             <button id="restore-confirm" class="btn-primary" type="button">Merge backup</button>
             <button id="restore-cancel" class="text-link" type="button">Cancel</button>
           </div>
         </section>
+      </section>
 
-        <section id="portable-backup-card" class="portable-backup-card is-neutral" aria-labelledby="portable-backup-title">
-          <div class="portable-backup-header">
-            <div class="portable-backup-heading">
-              <p class="section-title">Portable backup</p>
-              <div class="portable-backup-title-row">
-                <h3 id="portable-backup-title">JSON backup</h3>
-                <span id="portable-backup-chip" class="status-chip is-neutral">Never</span>
-              </div>
+      <section class="card sync-card sync-row" aria-labelledby="sync-title">
+        <div class="card-section">
+          <div class="card-head">
+            <div class="card-head-copy">
+              <h2 id="sync-title" class="card-title">Sync</h2>
+              <p id="sync-verified-status" class="card-copy sync-verified-status" aria-live="polite"></p>
             </div>
-            <button id="portable-backup-now" class="text-link portable-backup-now is-hidden" type="button">Backup now</button>
+            <button id="sync-now" class="btn-ghost btn-compact" type="button">Sync now</button>
           </div>
-          <p id="portable-backup-status" class="portable-backup-copy" aria-live="polite">Portable backup: checking status…</p>
-        </section>
+          <p id="sync-now-status" class="status-line sync-now-status" aria-live="polite"></p>
+          <button id="sync-retry" class="text-link sync-retry is-hidden" type="button">Retry sync</button>
+          <p id="sync-health-status" class="status-line sync-health-status is-hidden" aria-live="polite"></p>
+        </div>
+        <div class="card-section">
+          <p id="sync-language-capacity" class="card-copy">Sync: 0 / 100 KB used</p>
+          <div id="sync-capacity-bar" class="sync-capacity-bar">
+            <div id="sync-capacity-fill" class="sync-capacity-fill" style="width: 0%"></div>
+          </div>
+          <h3 class="card-subtitle sync-languages-title" id="sync-languages-title">Sync languages</h3>
+          <p class="helper-text">Only these languages are synced. This device keeps every saved translation.</p>
+          <div id="sync-language-chips" class="sync-language-chips" role="group" aria-labelledby="sync-languages-title"></div>
+          <div class="sync-foot">
+            <p id="sync-language-count" class="muted">3 of 3 selected</p>
+            <button id="sync-pull" class="text-link" type="button">Pull synced data</button>
+          </div>
+        </div>
+      </section>
 
-        <section id="import-history-report" class="history-import-report is-hidden" aria-live="polite">
+      <section class="card export-card" aria-labelledby="export-title">
+        <div class="card-section">
+          <h2 id="export-title" class="card-title">Export &amp; import</h2>
+          <div class="tools-row">
+            <button id="export-html" class="btn-ghost" type="button">Export HTML</button>
+            <button id="export-anki" class="btn-ghost" type="button">Export Anki</button>
+            <button id="import-browser-history" class="btn-ghost" type="button">Import history</button>
+          </div>
+          <div id="import-history-range-row" class="history-import-row">
+            <label class="history-import-label" for="import-history-range">History range</label>
+            <select id="import-history-range" class="select history-import-select">
+              <option value="7d">Last 7 days</option>
+              <option value="30d">Last 30 days</option>
+              <option value="90d">Last 90 days</option>
+              <option value="365d">Last year</option>
+              <option value="all" selected>All time</option>
+            </select>
+          </div>
+        </div>
+        <section id="import-history-report" class="card-section history-import-report is-hidden" aria-live="polite">
           <p id="import-history-report-summary" class="history-import-report-summary"></p>
           <div id="import-history-report-list" class="history-import-report-list"></div>
         </section>
-      </details>
-
-      <div class="statline stats-row" role="group" aria-label="Vault summary">
-        <div class="stat"><b id="favorite-count">0</b><span>Favorites</span></div>
-        <div class="stat"><b id="study-count">0</b><span>Study</span></div>
-        <div class="stat"><b id="history-count">0</b><span>History</span></div>
-        <div class="stat"><b id="total-count">0</b><span>Total</span></div>
-      </div>
-
-      <div class="auto-row auto-mode-card">
-        <div class="auto-copy">
-          <p id="auto-mode-title" class="auto-title">Off</p>
-          <p id="auto-mode-meta" class="auto-meta muted">Saves every visited word to Study and History.</p>
-        </div>
-        <button id="toggle-auto-mode" class="btn-ghost auto-toggle" type="button">Turn on</button>
-      </div>
+      </section>
     </section>
 
     <input id="import-json-file" type="file" accept="application/json,.json" hidden>
 
     <footer class="popup-feedback" aria-label="Action status">
-    <div id="action-feedback" class="popup-feedback-message is-hidden" role="status" aria-live="polite"></div>
+      <div id="action-feedback" class="popup-feedback-message is-hidden" role="status" aria-live="polite"></div>
 
-    <div id="delete-undo" class="popup-feedback-undo is-hidden" role="status" aria-live="polite">
-      <span id="delete-undo-message"></span>
-      <button id="delete-undo-button" type="button">Undo</button>
-    </div>
+      <div id="delete-undo" class="popup-feedback-undo is-hidden" role="status" aria-live="polite">
+        <span id="delete-undo-message"></span>
+        <button id="delete-undo-button" type="button">Undo</button>
+      </div>
     </footer>
   </main>
 

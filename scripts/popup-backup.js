@@ -2,7 +2,6 @@
   function createBackupModule(ctx) {
     const { store, chromeApi, state, elements } = ctx;
 
-    let backupAttentionState = null;
 
     const HISTORY_IMPORT_RANGE_DAYS = Object.freeze({
       "7d": 7,
@@ -75,8 +74,11 @@
         elements.portableBackupChip.classList.add(`is-${visualTone}`);
       }
 
-      if (elements.portableBackupNowButton) {
-        elements.portableBackupNowButton.classList.toggle("is-hidden", !showAction);
+      // One entry point: Back up now is the card's primary action while a
+      // backup is missing or stale, and a quiet secondary button otherwise.
+      if (elements.exportJson) {
+        elements.exportJson.classList.toggle("btn-primary", showAction);
+        elements.exportJson.classList.toggle("btn-ghost", !showAction);
       }
     }
 
@@ -91,7 +93,7 @@
       if (!exportedAt) {
         return hasEntries
           ? {
-              message: "No backup created yet. Click Backup JSON before uninstalling or switching versions.",
+              message: "No backup created yet. Back up before uninstalling or switching versions.",
               tone: "warning",
               chipLabel: "Never",
               showAction: true
@@ -134,25 +136,7 @@
 
     function renderPortableBackupStatus() {
       const nextState = describePortableBackupStatus();
-      backupAttentionState = nextState;
       setPortableBackupStatus(nextState.message, nextState);
-      renderBackupWarning();
-    }
-
-    // Compact backup-needs-attention strip shown outside the Data & settings
-    // disclosure, so a missing or stale portable backup stays visible and
-    // actionable without opening the disclosure.
-    function renderBackupWarning() {
-      if (!elements.backupWarning || !elements.backupWarningMessage) return;
-
-      const needsAttention = backupAttentionState?.showAction === true;
-      elements.backupWarning.classList.toggle("is-hidden", !needsAttention);
-      if (needsAttention) {
-        const meta = normalizePortableBackupMeta(state.portableBackupMeta);
-        elements.backupWarningMessage.textContent = meta.lastExportedAt
-          ? "Portable backup is outdated"
-          : "No portable backup yet";
-      }
     }
 
     async function refreshPortableBackupMeta() {
@@ -612,11 +596,9 @@
         pendingRestoreText = text;
         pendingRestorePreview = preview;
         renderRestorePreview(preview);
-        // The preview lives inside the Data & settings disclosure: open it so
-        // the user can review the changes before choosing Merge backup.
-        if (elements.dataSettings) {
-          elements.dataSettings.open = true;
-        }
+        // The preview sits inside the backup card: bring it into view so the
+        // user can review the changes before choosing Merge backup.
+        elements.restorePreview?.scrollIntoView?.({ block: "nearest" });
         setSearchStatusFeedback("Review the backup below, then choose Merge backup.", "success");
       } catch (error) {
         clearRestorePreview();
@@ -668,7 +650,10 @@
       ctx.showActionFeedback(wasCompleted ? "Restore summary closed." : "Restore cancelled.");
     }
 
+    // Backup, restore and history import run from the Data tab, where the
+    // search status is out of sight: mirror the message in the status footer.
     function setSearchStatusFeedback(message, tone = "") {
+      if (message) ctx.showActionFeedback?.(message, tone === "error" ? "error" : "success");
       elements.searchStatus.textContent = message;
       elements.searchStatus.classList.remove("is-success", "is-error");
 
@@ -688,7 +673,6 @@
     return {
       refreshPortableBackupMeta,
       renderPortableBackupStatus,
-      renderBackupWarning,
       renderBrowserHistoryImportAction,
       onHistoryImportRangeChange,
       refreshHistoryImportState,
