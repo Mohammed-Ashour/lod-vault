@@ -101,7 +101,12 @@ test("senseText joins translations with bracketed clarifiers and falls back acro
 
 test("gender: the right demonstrative is Good, with articles in the feedback", () => {
   const card = play("g", "HAUS1");
-  assert.deepEqual(card.$$(".ex-choice").map((button) => button.textContent), ["deenJ / 1", "déiK / 2", "datL / 3"]);
+  // Choice buttons use the shared choiceButton helper: a kbd key badge with the
+  // letter, the demonstrative as text, and the digit shortcut in the title.
+  const choices = card.$$(".ex-choice");
+  assert.deepEqual(choices.map((button) => button.querySelector(".choice-key")?.textContent), ["J", "K", "L"]);
+  assert.deepEqual(choices.map((button) => button.querySelector(".ex-choice-text")?.textContent), ["deen", "déi", "dat"]);
+  assert.deepEqual(choices.map((button) => button.title), ["J or 1", "K or 2", "L or 3"]);
   assert.equal(card.key("l"), true);
   assert.ok(card.$('[data-gender="n"]').classList.contains("is-right"));
   assert.match(card.feedbackText(), /Correct.*dat Haus \(neuter\).*d'Haus · en Haus · dem Haus \(dat\.\)/);
@@ -179,7 +184,12 @@ test("accent buttons type into the answer box", () => {
 
 test("perfect: aux and participle both right is Good; a wrong aux is Again", () => {
   const right = play("pp", "GOEN1");
-  assert.match(right.$(".ex-prompt").textContent, /hien\s*huet\s*ass/);
+  // Aux choices are numbered 1/2 via the shared choiceButton helper (kbd badge
+  // + text span) inside the prompt: "hien [1 huet] [2 ass] ___".
+  const auxChoices = right.$$(".ex-aux-choice");
+  assert.deepEqual(auxChoices.map((button) => button.querySelector(".choice-key")?.textContent), ["1", "2"]);
+  assert.deepEqual(auxChoices.map((button) => button.querySelector(".ex-choice-text")?.textContent), ["huet", "ass"]);
+  assert.match(right.$(".ex-prompt").textContent, /hien\s*1huet2ass/);
   right.submit();
   assert.ok(right.$(".ex-aux").classList.contains("needs-answer"));
   assert.equal(right.$(".ex-feedback"), null);

@@ -321,8 +321,17 @@ test("multiple choice mode maps correct answers to Good and wrong answers to Har
   await new Promise((resolve) => dom.window.setTimeout(resolve, 900));
   assert.deepEqual(reviews, [{ entryId: "A1", rating: 3 }]);
 
-  options().find((button) => button.dataset.correct === "0").click();
+  // A wrong pick stays on screen long enough to read the answer, so nothing
+  // is recorded yet; Space moves on straight away.
+  const wrong = options().find((button) => button.dataset.correct === "0");
+  wrong.click();
+  assert.ok(wrong.classList.contains("is-wrong"));
+  assert.match(wrong.querySelector(".choice-state")?.textContent || "", /Your pick/);
+  assert.match(dom.window.document.querySelector(".mc-status")?.textContent || "", /Not quite/);
   await new Promise((resolve) => dom.window.setTimeout(resolve, 900));
+  assert.deepEqual(reviews, [{ entryId: "A1", rating: 3 }]);
+  dom.window.document.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: " " }));
+  await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
   assert.deepEqual(reviews, [
     { entryId: "A1", rating: 3 },
     { entryId: "A2", rating: 1 }
@@ -461,9 +470,13 @@ test("a retried multiple-choice card gets fresh options when it follows itself",
   await wait(dom);
 
   doc.querySelector('#mc-options [data-correct="0"]').click();
-  await wait(dom, 800);
+  // A wrong pick waits to be read; Space moves on straight away.
+  doc.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: " " }));
+  await wait(dom);
 
   assert.deepEqual(reviews, [{ entryId: "A", rating: 1 }]);
+  // The retried card follows itself, with fresh options that are not disabled.
+  assert.equal(doc.getElementById("card-word").textContent, "Eent");
   const options = [...doc.querySelectorAll("#mc-options button")];
   assert.ok(options.length > 1);
   assert.ok(options.every((option) => !option.disabled));
@@ -549,13 +562,37 @@ test("the flashcard page lists the keyboard shortcuts for the current mode", asy
   });
   const doc = dom.window.document;
   const hint = doc.getElementById("shortcut-hint");
-  assert.equal(hint.textContent, "Space reveal · ← → navigate · 1 Again · 2 Good · 3 Easy · R flip direction");
+  const hintGroups = () => [...hint.querySelectorAll(".shortcut")].map((group) => ({
+    keys: [...group.querySelectorAll("kbd")].map((kbd) => kbd.textContent.replace(/\s+/g, " ").trim()),
+    label: group.querySelector(".shortcut-label")?.textContent
+  }));
+  // Before the reveal there are no grade keys yet: Space reveals, the arrows
+  // navigate and R flips direction.
+  assert.deepEqual(hintGroups(), [
+    { keys: ["Space"], label: "reveal" },
+    { keys: ["Left arrow", "Right arrow"], label: "navigate" },
+    { keys: ["R"], label: "flip direction" }
+  ]);
+
+  // Once revealed, the grade keys appear and Space hides the answer.
+  doc.getElementById("flip-card").click();
+  await wait(dom);
+  assert.deepEqual(hintGroups(), [
+    { keys: ["1", "2", "3"], label: "Again · Good · Easy" },
+    { keys: ["Space"], label: "hide" },
+    { keys: ["Left arrow", "Right arrow"], label: "navigate" },
+    { keys: ["R"], label: "flip direction" }
+  ]);
 
   const modeSelect = doc.getElementById("mode-select");
   modeSelect.value = "mc";
   modeSelect.dispatchEvent(new dom.window.Event("change"));
   await wait(dom);
-  assert.equal(hint.textContent, "1–4 choose · ← → navigate · R flip direction");
+  assert.deepEqual(hintGroups(), [
+    { keys: ["1", "2", "3", "4"], label: "choose" },
+    { keys: ["Left arrow", "Right arrow"], label: "navigate" },
+    { keys: ["R"], label: "flip direction" }
+  ]);
 });
 
 test("Prev and Next move through the unrated cards of a session", async () => {
@@ -771,8 +808,13 @@ test("the rating bar shows Again / Good / Easy with their next intervals, and Ha
   const doc = dom.window.document;
   doc.getElementById("flip-card").click();
   await wait(dom);
-  const labels = () => [...doc.querySelectorAll("#rating-bar button")].map((button) => button.textContent.replace(/\s+/g, " ").trim());
-  assert.deepEqual(labels(), ["Again1 · <10m", "Good2 · <10m", "Easy3 · 16d"]);
+  const buttons = () => [...doc.querySelectorAll("#rating-bar button")];
+  const names = () => buttons().map((button) => button.querySelector(".rating-name")?.textContent);
+  const intervals = () => buttons().map((button) => button.querySelector(".rating-interval")?.textContent || "");
+  const keys = () => buttons().map((button) => button.querySelector("kbd")?.textContent);
+  assert.deepEqual(names(), ["Again", "Good", "Easy"]);
+  assert.deepEqual(intervals(), ["<10m", "<10m", "16d"]);
+  assert.deepEqual(keys(), ["1", "2", "3"]);
 
   doc.getElementById("flashcard").dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "2", bubbles: true }));
   await wait(dom);
@@ -785,7 +827,7 @@ test("the rating bar shows Again / Good / Easy with their next intervals, and Ha
   await wait(dom);
   doc.getElementById("flip-card").click();
   await wait(dom);
-  assert.deepEqual(labels().map((label) => label.split(/\d/)[0]), ["Again", "Hard", "Good", "Easy"]);
+  assert.deepEqual(names(), ["Again", "Hard", "Good", "Easy"]);
   doc.getElementById("flashcard").dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "2", bubbles: true }));
   await wait(dom);
   assert.equal(recorded[1][1], 2);
@@ -813,7 +855,10 @@ test("practice decks log practice reviews and show no intervals for words that a
   await wait(dom);
   doc.getElementById("flip-card").click();
   await wait(dom);
-  assert.deepEqual([...doc.querySelectorAll("#rating-bar small")].map((small) => small.textContent), ["1", "2", "3"]);
+  const buttons = [...doc.querySelectorAll("#rating-bar button")];
+  assert.deepEqual(buttons.map((button) => button.querySelector("kbd")?.textContent), ["1", "2", "3"]);
+  // No intervals: a practice review of a word that isn't due keeps its schedule.
+  assert.deepEqual(buttons.map((button) => button.querySelector(".rating-interval")?.textContent || ""), ["", "", ""]);
   doc.querySelector('[data-grade="1"]').click();
   await wait(dom);
   assert.equal(recorded[0][3].kind, "p");
