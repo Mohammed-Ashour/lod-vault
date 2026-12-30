@@ -180,7 +180,7 @@ function injectPreviewStyles(doc) {
       align-items: center;
       gap: 5px;
       padding: 4px 10px;
-      font-size: 11.5px;
+      font-size: var(--fs-xs);
       font-weight: 700;
       background: transparent;
       border: 1px solid var(--line-strong);
@@ -250,7 +250,7 @@ function injectPreviewStyles(doc) {
     }
     .preview-note-status {
       margin-top: 4px;
-      font-size: 11px;
+      font-size: var(--fs-xs);
       color: var(--muted);
       line-height: 1.4;
     }
@@ -265,7 +265,7 @@ function injectPreviewStyles(doc) {
       border: none;
       background: transparent;
       color: var(--muted);
-      font-size: 11px;
+      font-size: var(--fs-xs);
       font-weight: 600;
       cursor: pointer;
       opacity: 0.6;
@@ -282,7 +282,7 @@ function injectPreviewStyles(doc) {
     .note-label {
       display: block;
       margin-bottom: 4px;
-      font-size: 9px;
+      font-size: var(--fs-xs);
       font-weight: 700;
       letter-spacing: 0.07em;
       text-transform: uppercase;

@@ -174,11 +174,13 @@ html.stats-error #stats-status { color: var(--danger); }
 }
 .heat-cell .heat-freeze { width: 10px; height: 10px; stroke-width: 2.25; }
 .heat-cell.is-pad { visibility: hidden; }
-/* Blend with the surface (not transparent) so levels read the same in both themes. */
-.heat-cell.level-1 { background: color-mix(in srgb, var(--accent) 30%, var(--surface)); }
-.heat-cell.level-2 { background: color-mix(in srgb, var(--accent) 55%, var(--surface)); }
-.heat-cell.level-3 { background: color-mix(in srgb, var(--accent) 80%, var(--surface)); }
-.heat-cell.level-4 { background: var(--accent); }
+/* Blend with the surface (not transparent) so levels read the same in both themes.
+   Uses --accent-lt (not --accent) for roughly double the luminance range,
+   maximizing adjacent-level contrast within the 5-level constraint. */
+.heat-cell.level-1 { background: color-mix(in srgb, var(--accent-lt) 30%, var(--surface)); }
+.heat-cell.level-2 { background: color-mix(in srgb, var(--accent-lt) 50%, var(--surface)); }
+.heat-cell.level-3 { background: color-mix(in srgb, var(--accent-lt) 75%, var(--surface)); }
+.heat-cell.level-4 { background: var(--accent-lt); }
 .heat-cell.is-frozen { box-shadow: inset 0 0 0 1.5px var(--accent-lt); background: transparent; }
 .heat-cell.is-rest { box-shadow: inset 0 0 0 1px var(--line-strong); background: transparent; }
 .heat-legend {

@@ -9,38 +9,6 @@
   const decks = () => globalThis.LodVaultDecks;
   const state = { org: null, entriesById: new Map(), activeTag: "", doc: null, onFilter: null };
 
-  const STYLE = `
-    .lv-tags { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .lv-tag {
-      display: inline-flex; align-items: center; gap: 2px; min-height: 26px; padding: 0 4px 0 10px;
-      border-radius: 999px; background: var(--tint, rgba(168,218,220,.07)); border: 1px solid var(--line-strong);
-      color: var(--text); font-size: 12px; font-weight: 600;
-    }
-    .lv-tag button {
-      border: 0; background: transparent; color: var(--muted); font-size: 14px; line-height: 1;
-      width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
-    }
-    .lv-tag button:hover, .lv-tag button:focus-visible { color: var(--text); background: var(--line-strong); }
-    .lv-tag-add {
-      min-height: 26px; padding: 0 10px; border-radius: 999px; border: 1px dashed var(--line-strong);
-      background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
-    }
-    .lv-tag-add:hover, .lv-tag-add:focus-visible { color: var(--text); border-color: var(--accent); }
-    .lv-tag-input {
-      min-height: 26px; width: 150px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--accent);
-      background: transparent; color: var(--text); font: inherit; font-size: 12px;
-    }
-    .lv-tag-filter { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
-    .lv-tag-filter[hidden] { display: none; }
-    .lv-tag-filter button {
-      min-height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line-strong);
-      background: transparent; color: var(--text-2, var(--muted)); font-size: 12px; font-weight: 600; cursor: pointer;
-    }
-    .lv-tag-filter button[aria-pressed="true"] { border-color: var(--accent); color: var(--text); background: var(--tint, rgba(168,218,220,.07)); }
-    .lv-tag-filter .lv-save-deck { border-style: dashed; }
-    .entry.lv-tag-hidden { display: none !important; }
-  `;
-
   function el(doc, tag, attrs = {}, text = "") {
     const node = doc.createElement(tag);
     for (const [key, value] of Object.entries(attrs)) {
@@ -218,11 +186,6 @@
     state.doc = doc;
     state.entriesById = entriesById;
     state.onFilter = onFilter;
-    if (!doc.getElementById("lv-tags-style")) {
-      const style = el(doc, "style", { id: "lv-tags-style" });
-      style.textContent = STYLE;
-      doc.head.append(style);
-    }
     state.org = await decks().readOrg();
     for (const entryElement of doc.querySelectorAll(".entry[data-id]")) renderEntryTags(entryElement);
     renderTagFilter();

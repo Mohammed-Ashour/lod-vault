@@ -27,8 +27,8 @@
   --lv-warn: #e2c367;
   --lv-warn-tint: rgba(226, 195, 103, 0.14);
   --lv-danger: #e6606a;
-  --lv-danger-tint: rgba(230, 96, 106, 0.14);
-  --lv-on-danger: #ffffff;
+  --lv-danger-tint: rgba(230, 96, 106, 0.10);
+  --lv-on-danger: #1a0a0c;
   --lv-fav: #e2c367;
   --lv-fav-tint: color-mix(in srgb, var(--lv-fav) 12%, transparent);
   --lv-warn-line: color-mix(in srgb, var(--lv-warn) 35%, transparent);
@@ -101,6 +101,7 @@
     --lv-warn-tint: rgba(185, 138, 31, 0.13);
     --lv-danger: #b8323d;
     --lv-danger-tint: rgba(214, 69, 80, 0.10);
+    --lv-on-danger: #ffffff;
     --lv-fav: #8f6209;
     --lv-gender-m: #1f5f9e;
     --lv-gender-f: #a3346f;
@@ -136,6 +137,7 @@
   --lv-warn-tint: rgba(185, 138, 31, 0.13);
   --lv-danger: #b8323d;
   --lv-danger-tint: rgba(214, 69, 80, 0.10);
+  --lv-on-danger: #ffffff;
   --lv-fav: #8f6209;
   --lv-gender-m: #1f5f9e;
   --lv-gender-f: #a3346f;

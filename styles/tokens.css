@@ -30,8 +30,8 @@
   --warn:        #e2c367;
   --warn-tint:   rgba(226, 195, 103, 0.14);
   --danger:      #e6606a;
-  --danger-tint: rgba(230, 96, 106, 0.14);
-  --on-danger:   #ffffff;
+  --danger-tint: rgba(230, 96, 106, 0.10);
+  --on-danger:   #1a0a0c;
   --fav:         #e2c367;   /* Favorites star */
   /* Tinted fills and borders for status / favorite states */
   --fav-tint:    color-mix(in srgb, var(--fav) 12%, transparent);
@@ -123,6 +123,7 @@ html.light {
   --warn-tint:   rgba(185, 138, 31, 0.13);
   --danger:      #b8323d;
   --danger-tint: rgba(214, 69, 80, 0.10);
+  --on-danger:   #ffffff;
   --fav:         #8f6209;
 
   --gender-m:    #1f5f9e;
