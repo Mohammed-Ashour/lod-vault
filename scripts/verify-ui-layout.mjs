@@ -123,6 +123,7 @@ try {
   }
 
   await navigate('popup');
+  await click('#words-tab'); await sleep(50);
   const inputRect = await rect('.search-box'), sourceRect = await rect('.search-source-switch');
   check(await evaluate(`document.body.clientWidth===420 && document.body.clientHeight===600 && document.documentElement.scrollHeight===600`), 'Popup is 420 × 600 with no root scrollbar');
   await type('Haus'); check(same(inputRect, await rect('.search-box')), 'Filtered count does not resize input');
@@ -135,7 +136,7 @@ try {
   await evaluate(`window.retainedNote=document.querySelector('.lookup-result textarea');retainedNote.value='Draft retained';retainedNote.dispatchEvent(new Event('input',{bubbles:true}));`);
   await click('#search-source-vault'); await click('#search-source-lod'); await sleep(80);
   check(await evaluate(`document.querySelector('.lookup-result textarea')===retainedNote && retainedNote.value==='Draft retained' && document.querySelector('.lookup-details').open`), 'Source round trip retains real editor, draft and details');
-  await click('#current-page-card > summary');
+  await click('#current-details > summary');
   check(same(inputRect, await rect('.search-box')), 'Current-word disclosure cannot move search');
   await type('no-fixture-matches');
   check(same(inputRect, await rect('.search-box')), 'Empty state cannot move search');
@@ -145,7 +146,7 @@ try {
   await click('[data-action="local"]');
   await evaluate(`document.getElementById('search-source-vault').dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true}))`);
   check(await evaluate(`document.activeElement.id==='search-source-lod' && document.querySelectorAll('[role="radio"][tabindex="0"]').length===1`), 'Arrow-group navigation moves selection and focus');
-  await click('#stats-tab'); await click('#data-settings > summary');
+  await click('#stats-tab'); await sleep(50);
   check(await evaluate(`document.body.clientHeight===600 && document.documentElement.scrollHeight===600`), 'Expanded settings do not resize frame');
   await click('#words-tab'); await click('.theme-btn'); await sleep(220);
   check(same(inputRect, await rect('.search-box')), 'Light theme preserves search geometry');
@@ -161,9 +162,11 @@ try {
     check(await evaluate(`(document.querySelector('.popup-feedback').getBoundingClientRect().bottom<=innerHeight+.1 || getComputedStyle(document.querySelector('.popup-feedback')).display==='none') && document.getElementById('words-scroll').clientHeight>=90`), `Popup status stays reachable at ${height}px height`);
   }
   await navigate('popup');
+  await click('#words-tab'); await sleep(50);
   await evaluate(`LodVaultLensLookup.search=()=>new Promise(()=>{})`); await click('#search-source-lod'); await type('loading');
   check(same(inputRect, await rect('.search-box')), 'Loading state cannot move search');
   await navigate('popup');
+  await click('#words-tab'); await sleep(50);
   const long = { ...fixtures[0], word: 'A'.repeat(150), translations: { en: 'Long translation '.repeat(45) } };
   await evaluate(`LodVaultLensLookup.search=async()=>({candidates:[${JSON.stringify(long)}]})`); await click('#search-source-lod'); await type('long');
   check(await evaluate(`document.getElementById('words-scroll').scrollWidth<=document.getElementById('words-scroll').clientWidth`), 'Long lookup content wraps inside scroller');
