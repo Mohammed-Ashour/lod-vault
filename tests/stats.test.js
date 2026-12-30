@@ -189,3 +189,101 @@ test("the popup and flashcards header link to the stats page", () => {
   assert.match(popup, /id="open-stats"/);
   assert.match(flashcards, /id="open-stats"[^>]*href="stats.html"/);
 });
+
+test("the summary renders as a compact strip, not big tiles", async () => {
+  const { dom } = await loadStatsPage({});
+  const document = dom.window.document;
+  const summary = document.getElementById("stats-summary");
+  assert.ok(summary.classList.contains("summary-strip"), "uses the strip class");
+  assert.equal(summary.querySelectorAll(".summary-item").length, 6, "six compact items");
+  assert.equal(summary.querySelectorAll(".stat-tile").length, 0, "no old tile markup");
+  assert.match(summary.textContent, /day streak/);
+  assert.match(summary.textContent, /words you know/);
+});
+
+test("the heatmap shows month and weekday labels", async () => {
+  const { dom } = await loadStatsPage({});
+  const document = dom.window.document;
+  const months = document.querySelectorAll("#stats-heatmap .heatmap-months span");
+  assert.ok(months.length >= 10, `expected ~12 month labels, got ${months.length}`);
+  const days = document.querySelectorAll("#stats-heatmap .heatmap-days span");
+  assert.equal(days.length, 8, "one spacer row plus seven weekday rows");
+  assert.equal(days[0].textContent, "", "spacer aligns with month labels");
+  assert.equal(days[2].textContent, "Mon");
+  assert.equal(days[3].textContent, "");
+  assert.equal(days[4].textContent, "Wed");
+  assert.equal(days[6].textContent, "Fri");
+  // The heatmap aside shows active days and review totals.
+  assert.match(document.getElementById("heatmap-aside").textContent, /active days · \d+ reviews/);
+});
+
+test("the forecast marks today, dots zero days and labels the axis", async () => {
+  const { dom } = await loadStatsPage({});
+  const document = dom.window.document;
+  assert.ok(document.querySelector("#stats-forecast .forecast-day.is-today"), "today is marked");
+  const axis = document.querySelector("#stats-forecast .forecast-axis");
+  assert.ok(axis, "has a day axis");
+  const labels = [...axis.querySelectorAll("span")].map((span) => span.textContent).filter(Boolean);
+  assert.equal(labels[0], "Today");
+  assert.ok(labels.length >= 4, `expected several axis labels, got ${labels.length}`);
+  assert.match(document.getElementById("forecast-aside").textContent, /due today · \d+ this week · \d+ in 30 days/);
+});
+
+test("a load failure shows an error card with Retry instead of endless Loading", async () => {
+  const { dom, context } = await loadStatsPage({});
+  const document = dom.window.document;
+  assert.ok(!document.documentElement.classList.contains("stats-error"), "no error initially");
+
+  const original = context.LodVaultStore.getEntries;
+  context.LodVaultStore.getEntries = async () => { throw new Error("storage on fire"); };
+  const result = await context.LodVaultStats.render();
+  assert.equal(result, null, "render returns null on failure");
+  assert.ok(document.documentElement.classList.contains("stats-error"), "error class on html");
+  assert.equal(document.getElementById("stats-status").textContent, "Couldn't load progress");
+  const card = document.getElementById("stats-error");
+  assert.match(card.textContent, /couldn't be loaded/);
+  assert.match(card.textContent, /saved words are safe/);
+  assert.ok(document.getElementById("error-retry"), "has a Retry button");
+  assert.ok(document.getElementById("error-open-vault"), "has an Open Vault button");
+
+  // Retry recovers once storage works again.
+  context.LodVaultStore.getEntries = original;
+  await context.LodVaultStats.render();
+  assert.ok(!document.documentElement.classList.contains("stats-error"), "error cleared after retry");
+  assert.match(document.getElementById("stats-status").textContent, /saved words/);
+});
+
+test("choosing a rest day shows a Saved confirmation", async () => {
+  const { dom } = await loadStatsPage({});
+  const document = dom.window.document;
+  const chip = document.getElementById("rest-days-saved");
+  assert.ok(chip.classList.contains("is-hidden"), "hidden before any change");
+
+  const monday = document.getElementById("rest-day-1");
+  monday.checked = true;
+  monday.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+  for (let tries = 0; tries < 200 && chip.classList.contains("is-hidden"); tries += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  assert.ok(!chip.classList.contains("is-hidden"), "Saved chip appears after the write");
+  assert.match(chip.textContent, /Saved/);
+});
+
+test("changing reminder settings shows a Saved confirmation", async () => {
+  const { dom, storageData } = await loadStatsPage({});
+  const document = dom.window.document;
+  const chip = document.getElementById("reminder-saved");
+  assert.ok(chip.classList.contains("is-hidden"), "hidden before any change");
+
+  const toggle = document.getElementById("reminder-enabled");
+  toggle.checked = true;
+  toggle.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+  for (let tries = 0; tries < 200 && !storageData["lodVault.reminders"]?.enabled; tries += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  assert.ok(storageData["lodVault.reminders"].enabled, "settings were saved");
+  for (let tries = 0; tries < 200 && chip.classList.contains("is-hidden"); tries += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  assert.ok(!chip.classList.contains("is-hidden"), "Saved chip appears after the write");
+});

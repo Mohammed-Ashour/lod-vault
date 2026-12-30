@@ -26,50 +26,87 @@
     </header>
 
     <div class="stats-body">
-      <section aria-labelledby="summary-heading">
+      <div id="stats-error" class="stats-card error-card" role="alert">
+        <svg class="i error-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 9v4"></path>
+          <path d="M12 17h.01"></path>
+          <path d="M10.3 3.7 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.7a2 2 0 0 0-3.4 0Z"></path>
+        </svg>
+        <div class="error-text">
+          <h2>Your progress couldn't be loaded</h2>
+          <p>Your saved words are safe. Reading review history from browser storage failed. Try again, or reload the extension if it keeps happening.</p>
+        </div>
+        <div class="error-actions">
+          <button type="button" id="error-open-vault" class="btn-ghost"><span data-icon="library"></span>Open Vault</button>
+          <button type="button" id="error-retry" class="btn-primary"><span data-icon="refresh"></span>Retry</button>
+        </div>
+      </div>
+
+      <section id="summary-section" aria-labelledby="summary-heading">
         <h2 id="summary-heading" class="sr-only">Summary</h2>
-        <div id="stats-summary" class="stat-tiles"></div>
+        <div id="stats-summary" class="summary-strip"></div>
       </section>
 
-      <section class="stats-card" aria-labelledby="heatmap-heading">
-        <h2 id="heatmap-heading">Last 12 months</h2>
-        <div id="stats-heatmap"></div>
-      </section>
+      <div class="stats-grid" id="stats-grid">
+        <div class="stats-col">
+          <section id="heatmap-section" class="stats-card" aria-labelledby="heatmap-heading">
+            <div class="card-head">
+              <h2 id="heatmap-heading">Last 12 months</h2>
+              <span class="card-aside num" id="heatmap-aside"></span>
+            </div>
+            <div id="stats-heatmap"></div>
+          </section>
 
-      <section class="stats-card" aria-labelledby="forecast-heading">
-        <h2 id="forecast-heading">Next 30 days</h2>
-        <div id="stats-forecast"></div>
-      </section>
+          <section id="forecast-section" class="stats-card" aria-labelledby="forecast-heading">
+            <div class="card-head">
+              <h2 id="forecast-heading">Next 30 days</h2>
+              <span class="card-aside num" id="forecast-aside"></span>
+            </div>
+            <div id="stats-forecast"></div>
+          </section>
 
-      <section class="stats-card" aria-labelledby="breakdown-heading">
-        <h2 id="breakdown-heading">Your words</h2>
-        <div id="stats-breakdown" class="breakdown-wrap"></div>
-      </section>
-
-      <section class="stats-card" aria-labelledby="streak-heading">
-        <h2 id="streak-heading">Streak rules</h2>
-        <p class="section-note">Clear the Today queue or finish 10 reviews to count a study day. Every 7 study days earn a freeze that covers one missed day. You can hold up to 2 freezes. Enable browser sync to keep your streak across devices.</p>
-        <div id="stats-rest-days"></div>
-      </section>
-
-      <section id="reminder-settings" class="stats-card" aria-labelledby="reminder-heading">
-        <h2 id="reminder-heading">Reminders</h2>
-        <div class="setting-row">
-          <label class="switch-label" for="reminder-enabled">
-            <input type="checkbox" id="reminder-enabled">
-            Remind me to study every day at
-          </label>
-          <input type="time" id="reminder-time" class="time-input" value="19:00" aria-label="Reminder time" disabled>
+          <section id="reminder-settings" class="stats-card" aria-labelledby="reminder-heading">
+            <div class="card-head">
+              <h2 id="reminder-heading">Reminders</h2>
+              <span id="reminder-saved" class="chip is-ok saved-chip is-hidden" role="status"><span data-icon="check"></span>Saved</span>
+            </div>
+            <div class="setting-row">
+              <label class="switch-label" for="reminder-enabled">
+                <input type="checkbox" id="reminder-enabled">
+                Remind me to study every day at
+              </label>
+              <input type="time" id="reminder-time" class="time-input" value="19:00" aria-label="Reminder time" disabled>
+            </div>
+            <p id="reminder-status" class="section-note" aria-live="polite">Reminders are off.</p>
+            <p class="section-note">Get a notification with your due count and estimated study time. No reminder appears if nothing is due or you have studied today. Your browser asks for notification permission when you turn this on.</p>
+            <div class="setting-row">
+              <label class="switch-label" for="badge-includes-new">
+                <input type="checkbox" id="badge-includes-new">
+                Include today's new words in the toolbar count
+              </label>
+            </div>
+          </section>
         </div>
-        <p id="reminder-status" class="section-note" aria-live="polite">Reminders are off.</p>
-        <p class="section-note">Get a notification with your due count and estimated study time. No reminder appears if nothing is due or you have studied today. Your browser asks for notification permission when you turn this on.</p>
-        <div class="setting-row">
-          <label class="switch-label" for="badge-includes-new">
-            <input type="checkbox" id="badge-includes-new">
-            Include today's new words in the toolbar count
-          </label>
+
+        <div class="stats-col">
+          <section id="breakdown-section" class="stats-card" aria-labelledby="breakdown-heading">
+            <div class="card-head">
+              <h2 id="breakdown-heading">Your words</h2>
+            </div>
+            <div id="stats-breakdown" class="breakdown-wrap"></div>
+          </section>
+
+          <section id="rest-days-section" class="stats-card" aria-labelledby="streak-heading">
+            <div class="card-head">
+              <h2 id="streak-heading">Rest days</h2>
+              <span id="rest-days-saved" class="chip is-ok saved-chip is-hidden" role="status"><span data-icon="check"></span>Saved</span>
+            </div>
+            <p class="section-note">A rest day doesn't count towards your streak and doesn't break it. Changes apply from today.</p>
+            <div id="stats-rest-days"></div>
+            <p class="section-note">Clear the Today queue or finish 10 reviews to count a study day. Every 7 study days earn a freeze that covers one missed day. You can hold up to 2 freezes. Enable browser sync to keep your streak across devices.</p>
+          </section>
         </div>
-      </section>
+      </div>
     </div>
   </main>
   <script src="../scripts/store-core.js"></script>
