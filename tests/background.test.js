@@ -357,15 +357,15 @@ test("background opens the lens overlay for content-script requests from the sen
     id: "lodvault-selection-trigger",
     matches: ["https://www.rtl.lu/*"],
     js: ["scripts/selection-trigger.js"],
-    css: ["styles/selection-trigger.css"],
+    css: ["styles/inpage-tokens.css", "styles/selection-trigger.css"],
     runAt: "document_idle"
   }]);
   assert.deepEqual(JSON.parse(JSON.stringify(background.insertedCss)), [{
     target: { tabId: 77 },
-    files: ["styles/selection-trigger.css"]
+    files: ["styles/inpage-tokens.css", "styles/selection-trigger.css"]
   }, {
     target: { tabId: 77 },
-    files: ["styles/lens-overlay.css"]
+    files: ["styles/inpage-tokens.css", "styles/lens-overlay.css"]
   }]);
   const filesCalls = background.executedScripts.filter((call) => Array.isArray(call.files));
   assert.equal(filesCalls.length, 2);
@@ -374,6 +374,7 @@ test("background opens the lens overlay for content-script requests from the sen
     "scripts/store-core.js",
     "scripts/entry-presenter.js",
     "scripts/shared.js",
+    "scripts/inpage-ui.js",
     "scripts/lens-lookup.js",
     "scripts/lens-session.js",
     "scripts/lens-render.js",
@@ -451,10 +452,10 @@ test("background requests optional site access before injecting the lens runtime
   assert.equal(executeScriptCalls.filter((call) => Array.isArray(call.files)).length, 2);
   assert.deepEqual(JSON.parse(JSON.stringify(background.insertedCss)), [{
     target: { tabId: 77 },
-    files: ["styles/selection-trigger.css"]
+    files: ["styles/inpage-tokens.css", "styles/selection-trigger.css"]
   }, {
     target: { tabId: 77 },
-    files: ["styles/lens-overlay.css"]
+    files: ["styles/inpage-tokens.css", "styles/lens-overlay.css"]
   }]);
 });
 
@@ -477,7 +478,7 @@ test("background context menu grants site access before opening the lens overlay
     id: "lodvault-selection-trigger",
     matches: ["https://www.rtl.lu/*"],
     js: ["scripts/selection-trigger.js"],
-    css: ["styles/selection-trigger.css"],
+    css: ["styles/inpage-tokens.css", "styles/selection-trigger.css"],
     runAt: "document_idle"
   }]);
   const openCall = getOpenCalls(background.executedScripts)[0];
@@ -558,6 +559,7 @@ test("background command reads the current selection before opening the lens ove
     "scripts/store-core.js",
     "scripts/entry-presenter.js",
     "scripts/shared.js",
+    "scripts/inpage-ui.js",
     "scripts/lens-lookup.js",
     "scripts/lens-session.js",
     "scripts/lens-render.js",
@@ -654,7 +656,7 @@ test("background requests optional site access as the first async call in the ge
     id: "lodvault-selection-trigger",
     matches: ["https://www.rtl.lu/*"],
     js: ["scripts/selection-trigger.js"],
-    css: ["styles/selection-trigger.css"],
+    css: ["styles/inpage-tokens.css", "styles/selection-trigger.css"],
     runAt: "document_idle"
   }]);
 });
@@ -679,7 +681,7 @@ test("background re-registers the selection trigger when site permissions are ad
     id: "lodvault-selection-trigger",
     matches: ["https://www.rtl.lu/*"],
     js: ["scripts/selection-trigger.js"],
-    css: ["styles/selection-trigger.css"],
+    css: ["styles/inpage-tokens.css", "styles/selection-trigger.css"],
     runAt: "document_idle"
   }]);
 });

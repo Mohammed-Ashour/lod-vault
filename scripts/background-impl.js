@@ -13,6 +13,7 @@ const LENS_SCRIPT_FILES = [
   "scripts/store-core.js",
   "scripts/entry-presenter.js",
   "scripts/shared.js",
+  "scripts/inpage-ui.js",
   "scripts/lens-lookup.js",
   "scripts/lens-session.js",
   "scripts/lens-render.js",
@@ -23,7 +24,8 @@ const LENS_SCRIPT_FILES = [
 ];
 const SELECTION_TRIGGER_SCRIPT_ID = "lodvault-selection-trigger";
 const SELECTION_TRIGGER_SCRIPT_FILES = ["scripts/selection-trigger.js"];
-const SELECTION_TRIGGER_STYLE_FILES = ["styles/selection-trigger.css"];
+const SELECTION_TRIGGER_STYLE_FILES = ["styles/inpage-tokens.css", "styles/selection-trigger.css"];
+const LENS_STYLE_FILES = ["styles/inpage-tokens.css", "styles/lens-overlay.css"];
 const SELECTION_TRIGGER_CONTRACT = "1";
 const STORE_MUTATION_MESSAGE_TYPE = LodVaultStore.STORE_MUTATION_MESSAGE_TYPE;
 const DUE_BADGE_ALARM = "lodvault-due-badge";
@@ -374,7 +376,7 @@ async function ensureLensOverlayInjected(tabId) {
 
   await chrome.scripting.insertCSS?.({
     target: { tabId },
-    files: ["styles/lens-overlay.css"]
+    files: LENS_STYLE_FILES
   }).catch(() => {});
 
   await chrome.scripting.executeScript({

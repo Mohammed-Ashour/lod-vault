@@ -1,5 +1,43 @@
 (() => {
   const ROOT_ID = "lodvault-lens-overlay-root";
+  const FOCUSABLE = 'button:not([disabled]):not([hidden]), a[href], textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  const TRANSLATION_ORDER = ["en", "fr", "de", "pt", "nl"];
+
+  function getUi() {
+    return globalThis.LodVaultInpageUi || null;
+  }
+
+  function iconMarkup(name, opts) {
+    return getUi()?.iconMarkup(name, opts) || "";
+  }
+
+  /** Always-visible translation list for single-word mode (EN/FR/DE…). */
+  function buildTranslationsMarkup(entry, store) {
+    const translations = entry?.translations || {};
+    const order = Array.isArray(store?.TRANSLATION_LANGUAGE_ORDER) && store.TRANSLATION_LANGUAGE_ORDER.length
+      ? store.TRANSLATION_LANGUAGE_ORDER
+      : TRANSLATION_ORDER;
+    const rows = order
+      .filter((lang) => String(translations[lang] || "").trim())
+      .map((lang) => {
+        const label = store?.TRANSLATION_LANGUAGE_LABELS?.[lang] || lang.toUpperCase();
+        const value = String(translations[lang]).split(" · ").join(", ");
+        return `<dt class="lodvault-lens-tr-lang" title="${LodVaultStore.escapeHtml(label)}">${LodVaultStore.escapeHtml(lang.toUpperCase())}</dt>`
+          + `<dd class="lodvault-lens-tr-value">${LodVaultStore.escapeHtml(value)}</dd>`;
+      });
+    return rows.length ? `<dl class="lodvault-lens-translations">${rows.join("")}</dl>` : "";
+  }
+
+  /** entry-presenter emits a ▶ glyph in its meaning toggle; swap it for the chevron icon. */
+  function upgradeGlyphIcons(container) {
+    const ui = getUi();
+    if (!ui || !container) return;
+    container.querySelectorAll(".meaning-toggle-arrow").forEach((arrow) => {
+      if (arrow.querySelector(".lv-i")) return;
+      arrow.setAttribute("aria-hidden", "true");
+      ui.setIcon(arrow, "chevron-right");
+    });
+  }
 
   function createShell(handlers = {}) {
     function getRoot() {
@@ -26,12 +64,12 @@
 
       root = document.createElement("div");
       root.id = ROOT_ID;
-      root.innerHTML = `
+      LodVaultStore.setHtml(root, `
         <div class="lodvault-lens-backdrop"></div>
-        <section class="lodvault-lens-panel" role="dialog" aria-label="LOD Lens">
+        <section class="lodvault-lens-panel" role="dialog" aria-modal="true" aria-labelledby="lodvault-lens-title" tabindex="-1">
           <header class="lodvault-lens-header">
-            <span class="lodvault-lens-brand"><b>LOD</b> Lens</span>
-            <button type="button" class="lodvault-lens-close" aria-label="Close">×</button>
+            <span class="lodvault-lens-brand" id="lodvault-lens-title"><b>LOD</b> Lens</span>
+            <button type="button" class="lodvault-lens-close" aria-label="Close LOD Lens" title="Close (Esc)">${iconMarkup("x")}</button>
           </header>
           <div class="lodvault-lens-status" role="status" aria-live="polite">Loading…</div>
           <div class="lodvault-lens-result is-hidden">
@@ -39,22 +77,22 @@
               <div>
                 <div class="lodvault-lens-title-row">
                   <h2 class="lodvault-lens-word">—</h2>
-                  <button type="button" class="lodvault-lens-audio audio-btn" data-audio-id="" aria-label="Play pronunciation" title="Play pronunciation" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>
-                  <span class="lodvault-lens-saved is-hidden">Saved</span>
+                  <button type="button" class="lodvault-lens-audio audio-btn" data-audio-id="" aria-label="Play pronunciation" title="Play pronunciation" hidden>${iconMarkup("audio")}</button>
+                  <span class="lodvault-lens-saved is-hidden">${iconMarkup("check")}Saved</span>
                 </div>
                 <p class="lodvault-lens-meta"></p>
               </div>
-              <a class="lodvault-lens-open" href="#" target="_blank" rel="noreferrer">Open on LOD <span aria-hidden="true">↗</span></a>
+              <a class="lodvault-lens-open" href="#" target="_blank" rel="noreferrer">Open on LOD ${iconMarkup("external-link")}</a>
             </div>
             <div class="lodvault-lens-meanings"></div>
             <p class="lodvault-lens-example is-hidden"></p>
             <div class="lodvault-lens-actions">
               <button type="button" class="lodvault-lens-save toggle-pill toggle-fav" data-list="favorite" aria-pressed="false">
-                <span class="toggle-pill-icon">☆</span>
-                <span class="toggle-pill-label">Fav</span>
+                <span class="toggle-pill-icon" aria-hidden="true">${iconMarkup("star")}</span>
+                <span class="toggle-pill-label">Favorite</span>
               </button>
               <button type="button" class="lodvault-lens-save toggle-pill toggle-study" data-list="study" aria-pressed="false">
-                <span class="toggle-pill-icon">○</span>
+                <span class="toggle-pill-icon" aria-hidden="true">${iconMarkup("plus")}</span>
                 <span class="toggle-pill-label">Study</span>
               </button>
             </div>
@@ -65,7 +103,7 @@
           </div>
           <div class="lodvault-lens-sentence is-hidden"></div>
         </section>
-      `;
+      `);
 
       root.addEventListener("click", (event) => {
         const closeButton = event.target.closest(".lodvault-lens-close, .lodvault-lens-backdrop");
@@ -117,7 +155,8 @@
         if (accordionHeader) {
           const item = accordionHeader.closest(".lodvault-lens-accordion-item");
           if (item) {
-            item.classList.toggle("lodvault-lens-accordion-open");
+            const open = item.classList.toggle("lodvault-lens-accordion-open");
+            accordionHeader.setAttribute("aria-expanded", open ? "true" : "false");
             renderBulkAccordionToggleState();
           }
           return;
@@ -169,6 +208,7 @@
           const accordionItem = root.querySelector(`.lodvault-lens-accordion-item[data-word-idx="${idx}"]`);
           if (accordionItem) {
             accordionItem.classList.add("lodvault-lens-accordion-open");
+            accordionItem.querySelector(".lodvault-lens-accordion-header")?.setAttribute("aria-expanded", "true");
             renderBulkAccordionToggleState();
             accordionItem.scrollIntoView({ behavior: "smooth", block: "nearest" });
           }
@@ -176,11 +216,18 @@
       });
 
       document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && getRoot()?.classList.contains("is-visible")) {
+        if (!getRoot()?.classList.contains("is-visible")) return;
+        if (event.key === "Escape") {
+          event.stopPropagation();
           handlers.onClose?.();
+          return;
         }
-      });
+        if (event.key === "Tab") {
+          trapFocus(event);
+        }
+      }, true);
 
+      getUi()?.bindTheme(root);
       document.documentElement.appendChild(root);
       return root;
     }
@@ -224,16 +271,69 @@
       panel.style.top = `${top}px`;
     }
 
+    let returnFocusTarget = null;
+
+    function getFocusable(root) {
+      return Array.from(root.querySelectorAll(`.lodvault-lens-panel ${FOCUSABLE.split(", ").join(", .lodvault-lens-panel ")}`))
+        .filter((element) => !element.closest(".is-hidden, [hidden]"));
+    }
+
+    // aria-modal dialog: keep Tab inside the panel while it is open.
+    function trapFocus(event) {
+      const root = getRoot();
+      const panel = root?.querySelector(".lodvault-lens-panel");
+      if (!panel) return;
+      const focusable = getFocusable(root);
+      if (!focusable.length) {
+        event.preventDefault();
+        panel.focus({ preventScroll: true });
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (!panel.contains(active)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus({ preventScroll: true });
+      } else if (event.shiftKey && (active === first || active === panel)) {
+        event.preventDefault();
+        last.focus({ preventScroll: true });
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus({ preventScroll: true });
+      }
+    }
+
     function show() {
       const root = ensureRoot();
+      const wasVisible = root.classList.contains("is-visible");
       root.classList.add("is-visible");
       positionPanel();
+      if (wasVisible) return;
+
+      const active = document.activeElement;
+      returnFocusTarget = active && active !== document.body && !root.contains(active) ? active : null;
+      const closeButton = root.querySelector(".lodvault-lens-close");
+      (closeButton || root.querySelector(".lodvault-lens-panel"))?.focus?.({ preventScroll: true });
+    }
+
+    function restoreFocus(root) {
+      const target = returnFocusTarget;
+      returnFocusTarget = null;
+      const focusInside = root.contains(document.activeElement);
+      if (target?.isConnected && typeof target.focus === "function" && target.getClientRects?.().length) {
+        target.focus({ preventScroll: true });
+        return;
+      }
+      if (focusInside) document.activeElement.blur?.();
     }
 
     function close() {
       const root = getRoot();
       if (!root) return;
+      const wasVisible = root.classList.contains("is-visible");
       root.classList.remove("is-visible");
+      if (wasVisible) restoreFocus(root);
       root.classList.remove("lodvault-sentence-mode");
       const sentencePanel = root.querySelector(".lodvault-lens-sentence");
       if (sentencePanel) {
@@ -262,8 +362,8 @@
       const badge = root.querySelector(".lodvault-lens-saved");
 
       badge.classList.toggle("is-hidden", !savedEntry);
-      favoriteButton.querySelector(".toggle-pill-icon").textContent = savedEntry?.favorite ? "★" : "☆";
-      studyButton.querySelector(".toggle-pill-icon").textContent = savedEntry?.study ? "✓" : "○";
+      LodVaultStore.setHtml(favoriteButton.querySelector(".toggle-pill-icon"), iconMarkup("star", { filled: Boolean(savedEntry?.favorite) }));
+      LodVaultStore.setHtml(studyButton.querySelector(".toggle-pill-icon"), iconMarkup(savedEntry?.study ? "check" : "plus"));
       favoriteButton.classList.toggle("is-active", Boolean(savedEntry?.favorite));
       studyButton.classList.toggle("is-active", Boolean(savedEntry?.study));
       favoriteButton.setAttribute("aria-pressed", savedEntry?.favorite ? "true" : "false");
@@ -295,7 +395,7 @@
         audioButton.classList.remove("is-playing", "is-error");
       }
       root.querySelector(".lodvault-lens-meta").textContent = [entry.pos, entry.inflection].filter(Boolean).join(" · ");
-      LodVaultStore.setHtml(root.querySelector(".lodvault-lens-meanings"), store.buildMeaningCollapsibleMarkup(entry) || "");
+      LodVaultStore.setHtml(root.querySelector(".lodvault-lens-meanings"), buildTranslationsMarkup(entry, store));
       root.querySelector(".lodvault-lens-open").href = entry.url || "https://lod.lu";
 
       const example = root.querySelector(".lodvault-lens-example");
@@ -362,7 +462,9 @@
 
     function renderSentence(markup) {
       const root = ensureRoot();
-      LodVaultStore.setHtml(root.querySelector(".lodvault-lens-sentence"), markup);
+      const sentence = root.querySelector(".lodvault-lens-sentence");
+      LodVaultStore.setHtml(sentence, markup);
+      upgradeGlyphIcons(sentence);
       showSentenceMode();
       renderBulkAccordionToggleState();
     }
@@ -386,10 +488,7 @@
 
       button.setAttribute("aria-pressed", allExpanded ? "true" : "false");
       button.classList.toggle("is-active", allExpanded);
-      const icon = allExpanded
-        ? '<svg viewBox="0 0 10 10"><line x1="1" y1="5" x2="9" y2="5"/></svg>'
-        : '<svg viewBox="0 0 10 10"><line x1="5" y1="1" x2="5" y2="9"/><line x1="1" y1="5" x2="9" y2="5"/></svg>';
-      LodVaultStore.setHtml(button.querySelector(".toggle-pill-icon"), icon);
+      LodVaultStore.setHtml(button.querySelector(".toggle-pill-icon"), iconMarkup("chevron-down", { className: allExpanded ? "is-flipped" : "" }));
       button.querySelector(".toggle-pill-label").textContent = allExpanded ? "Collapse all" : "Expand all";
     }
 
@@ -397,6 +496,7 @@
       const root = ensureRoot();
       root.querySelectorAll(".lodvault-lens-accordion-item").forEach((item) => {
         item.classList.toggle("lodvault-lens-accordion-open", expand);
+        item.querySelector(".lodvault-lens-accordion-header")?.setAttribute("aria-expanded", expand ? "true" : "false");
       });
       renderBulkAccordionToggleState();
     }

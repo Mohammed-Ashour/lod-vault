@@ -310,6 +310,11 @@ function loadContentScript({
       const match = String(value || "").match(/\/artikel\/([^/?#]+)/i);
       return match ? decodeURIComponent(match[1]) : "";
     },
+    setHtml(el, markup) {
+      const doc = el.ownerDocument;
+      const parsed = new doc.defaultView.DOMParser().parseFromString(markup || "", "text/html");
+      el.replaceChildren(...parsed.body.childNodes);
+    },
     createNoteAutosaveController() {
       return {
         clear() {},
@@ -329,6 +334,7 @@ function loadContentScript({
   };
 
   const source = `${fs.readFileSync(path.join(repoRoot, "scripts/lod-article.js"), "utf8")}
+${fs.readFileSync(path.join(repoRoot, "scripts/inpage-ui.js"), "utf8")}
 ${fs.readFileSync(path.join(repoRoot, "scripts/page-banner.js"), "utf8")}
 ${fs.readFileSync(path.join(repoRoot, "scripts/content.js"), "utf8")}
 ;globalThis.__contentTest = {

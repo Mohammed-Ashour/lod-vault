@@ -1,5 +1,6 @@
 /* Blue Night entry point for LOD Lens. Kept compact so it never competes
-   with the selected text or the host page. */
+   with the selected text or the host page. Uses --lv-* tokens from
+   inpage-tokens.css so it follows the light/dark theme. */
 #lodvault-selection-trigger {
   all: initial;
   position: absolute;
@@ -11,24 +12,24 @@
   height: 30px;
   padding: 5px;
   box-sizing: border-box;
-  border: 1px solid rgba(168, 218, 220, 0.22);
-  border-radius: 8px;
-  background: #0b1520;
-  box-shadow: 0 6px 18px rgba(2, 7, 13, 0.32);
+  border: 1px solid var(--lv-line-strong);
+  border-radius: var(--lv-r-sm);
+  background: var(--lv-page);
+  box-shadow: var(--lv-shadow-2);
   cursor: pointer;
   pointer-events: auto;
-  transition: background 0.15s, border-color 0.15s, transform 0.15s;
-  animation: lodvault-trigger-in 0.14s ease-out;
+  transition: background var(--lv-dur-fast), border-color var(--lv-dur-fast), transform var(--lv-dur-fast);
+  animation: lodvault-trigger-in var(--lv-dur-fast) ease-out;
 }
 
 #lodvault-selection-trigger:hover {
-  border-color: #39a7c4;
-  background: #111d2e;
+  border-color: var(--lv-accent);
+  background: var(--lv-surface);
   transform: translateY(-1px);
 }
 
 #lodvault-selection-trigger:focus-visible {
-  outline: 2px solid #4fb9d4;
+  outline: 2px solid var(--lv-accent-h);
   outline-offset: 2px;
 }
 
