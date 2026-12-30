@@ -139,7 +139,17 @@ test("content script refreshes when article details hydrate after the heading al
   await wait(180);
 
   const banner = dom.window.document.getElementById("lodvault-banner");
-  assert.match(banner.querySelector(".lodw-info").textContent, /English: house/);
+  assert.equal(banner.querySelector(".lodw-info").textContent, "noun");
+  assert.deepEqual(
+    Array.from(banner.querySelectorAll(".lodw-tr"), (row) => ({
+      lang: row.querySelector(".lodw-lang").textContent,
+      value: row.querySelector(".lodw-tr-value").textContent
+    })),
+    [
+      { lang: "EN", value: "house" },
+      { lang: "FR", value: "maison" }
+    ]
+  );
 
   const pageStateMessages = sentRuntimeMessages.filter((message) => message.type === "lodvault:page-state-changed");
   assert.ok(pageStateMessages.length > initialMessageCount);
@@ -200,18 +210,33 @@ test("applyState injects the banner under the heading and updates button state",
   assert.ok(banner);
   assert.equal(banner.previousElementSibling.tagName, "H1");
   assert.equal(banner.querySelector(".lodw-word").textContent, "Haus");
-  assert.match(banner.querySelector(".lodw-info").textContent, /English: house/);
+  assert.equal(banner.querySelector(".lodw-info").textContent, "noun");
   assert.ok(banner.querySelector(".lodw-info").title.includes("Français"), "title includes all translations");
   assert.ok(banner.querySelector(".lodw-info").title.includes("Deutsch"), "title includes all translations");
+  assert.deepEqual(
+    Array.from(banner.querySelectorAll(".lodw-tr"), (row) => ({
+      lang: row.querySelector(".lodw-lang").textContent,
+      value: row.querySelector(".lodw-tr-value").textContent
+    })),
+    [
+      { lang: "EN", value: "house" },
+      { lang: "FR", value: "maison" },
+      { lang: "DE", value: "Haus" }
+    ]
+  );
 
   const favoriteButton = banner.querySelector('button[data-list="favorite"]');
   const studyButton = banner.querySelector('button[data-list="study"]');
   const noteInput = banner.querySelector('.lodw-note-input');
   const noteMeta = banner.querySelector('.lodw-meta');
 
-  assert.equal(favoriteButton.textContent, "★ Favorited");
+  assert.equal(favoriteButton.querySelector(".lodw-toggle-label").textContent, "Favorite");
+  assert.ok(favoriteButton.querySelector(".lv-i-star.is-filled"));
+  assert.equal(favoriteButton.getAttribute("aria-pressed"), "true");
   assert.equal(favoriteButton.classList.contains("is-active"), true);
-  assert.equal(studyButton.textContent, "+ Study");
+  assert.equal(studyButton.querySelector(".lodw-toggle-label").textContent, "Study");
+  assert.ok(studyButton.querySelector(".lv-i-plus"));
+  assert.equal(studyButton.getAttribute("aria-pressed"), "false");
   assert.equal(studyButton.classList.contains("is-active"), false);
   assert.equal(noteInput.disabled, false);
   assert.equal(noteInput.value, "remember this");
@@ -263,25 +288,37 @@ test("applyState keeps the banner note toggle aria-expanded in sync with visibil
   assert.equal(noteBody.classList.contains("is-hidden"), true);
 });
 
-test("applyState updates the status dot based on save state", async () => {
+test("applyState updates the saved badge and list icons based on save state", async () => {
   const { api, dom } = loadContentScript({ html: samplePageHtml() });
   const entry = api.extractCurrentEntry();
 
-  // Not saved → default gray dot
+  // Not saved → badge hidden and outline icons
   api.applyState(null, entry);
-  const dot = dom.window.document.querySelector("#lodvault-banner .lodw-dot");
-  assert.equal(dot.classList.contains("is-saved"), false);
-  assert.equal(dot.classList.contains("is-favorited"), false);
+  const banner = dom.window.document.getElementById("lodvault-banner");
+  const badge = banner.querySelector(".lodw-saved");
+  const favoriteButton = banner.querySelector('button[data-list="favorite"]');
+  const studyButton = banner.querySelector('button[data-list="study"]');
 
-  // Saved in study → teal dot
+  assert.equal(badge.classList.contains("is-hidden"), true);
+  assert.equal(favoriteButton.classList.contains("is-active"), false);
+  assert.equal(favoriteButton.querySelector(".lv-i-star").classList.contains("is-filled"), false);
+  assert.equal(studyButton.classList.contains("is-active"), false);
+
+  // Saved in study → saved badge and study check icon
   api.applyState({ study: true, history: true }, entry);
-  assert.equal(dot.classList.contains("is-saved"), true);
-  assert.equal(dot.classList.contains("is-favorited"), false);
+  assert.equal(badge.classList.contains("is-hidden"), false);
+  assert.equal(badge.querySelector(".lodw-saved-label").textContent, "Saved");
+  assert.ok(badge.querySelector(".lv-i-check"));
+  assert.equal(studyButton.classList.contains("is-active"), true);
+  assert.ok(studyButton.querySelector(".lv-i-check"));
+  assert.equal(favoriteButton.classList.contains("is-active"), false);
 
-  // Saved in favorites → gold dot
+  // Saved in favorites → filled favorite star
   api.applyState({ favorite: true, study: true }, entry);
-  assert.equal(dot.classList.contains("is-favorited"), true);
-  assert.equal(dot.classList.contains("is-saved"), false);
+  assert.equal(badge.classList.contains("is-hidden"), false);
+  assert.equal(favoriteButton.classList.contains("is-active"), true);
+  assert.equal(favoriteButton.getAttribute("aria-pressed"), "true");
+  assert.equal(favoriteButton.querySelector(".lv-i-star").classList.contains("is-filled"), true);
 });
 
 test("applyState shows the word name and note toggle in the banner", async () => {
@@ -297,7 +334,10 @@ test("applyState shows the word name and note toggle in the banner", async () =>
   assert.equal(word.textContent, "Haus");
   assert.equal(banner.querySelector(".lodw-brand").textContent, "LODVault");
   assert.ok(noteToggle, "note toggle should be present");
-  assert.equal(banner.querySelector(".lodw-note-icon").textContent, "+");
+  assert.equal(noteToggle.getAttribute("aria-controls"), "lodw-note-input");
+  assert.equal(banner.querySelector(".lodw-note-toggle-label").textContent, "Add note");
+  assert.ok(banner.querySelector(".lodw-note-icon .lv-i-pencil"));
+  assert.equal(banner.querySelector(".lodw-note-icon").getAttribute("aria-hidden"), "true");
 });
 
 test("message listener returns the extracted entry for popup requests", () => {
