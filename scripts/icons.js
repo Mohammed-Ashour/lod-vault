@@ -126,7 +126,12 @@
       const opts = {};
       if (node.dataset.iconSize) opts.size = node.dataset.iconSize;
       if (node.dataset.iconFilled === "true") opts.filled = true;
-      node.replaceWith(icon(node.dataset.icon, opts));
+      try {
+        node.replaceWith(icon(node.dataset.icon, opts));
+      } catch (error) {
+        // One unknown name must not abort the remaining icons.
+        console.warn(`[LODVault] Skipping unknown icon "${node.dataset.icon}":`, error.message);
+      }
     });
   }
 

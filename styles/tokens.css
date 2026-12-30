@@ -35,7 +35,6 @@
   --fav:         #e2c367;   /* Favorites star */
   /* Tinted fills and borders for status / favorite states */
   --fav-tint:    color-mix(in srgb, var(--fav) 12%, transparent);
-  --ok-line:     color-mix(in srgb, var(--ok) 35%, transparent);
   --warn-line:   color-mix(in srgb, var(--warn) 35%, transparent);
   --danger-line: color-mix(in srgb, var(--danger) 35%, transparent);
 
