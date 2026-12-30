@@ -1,5 +1,8 @@
-/* LODVault article banner — Blue Night editorial strip.
-   Scoped and forceful because lod.lu styles the same native elements. */
+/* LODVault article banner on lod.lu.
+   Colours, sizes and spacing come from styles/inpage-tokens.css (--lv-*,
+   generated from tokens.css and scoped to #lodvault-banner). Rules are
+   forceful (all: initial + !important) because lod.lu styles the same
+   native elements. */
 
 #lodvault-banner {
   all: initial;
@@ -7,18 +10,19 @@
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
-  margin: 10px 0 16px !important;
+  margin: var(--lv-s-3) 0 var(--lv-s-4) !important;
   overflow: hidden !important;
   box-sizing: border-box !important;
-  border: 1px solid rgba(168, 218, 220, 0.18) !important;
-  border-left: 3px solid #39a7c4 !important;
-  border-radius: 8px !important;
-  background: #111d2e !important;
-  color: #b8cedb !important;
-  box-shadow: 0 8px 24px rgba(2, 7, 13, 0.18) !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
-  font-size: 13px !important;
+  border: 1px solid var(--lv-line-strong) !important;
+  border-radius: var(--lv-r-md) !important;
+  background: var(--lv-surface) !important;
+  color: var(--lv-text-2) !important;
+  box-shadow: var(--lv-shadow-1) !important;
+  font-family: var(--lv-sans) !important;
+  font-size: var(--lv-fs-sm) !important;
+  font-weight: 400 !important;
   line-height: 1.45 !important;
+  text-align: left !important;
   -webkit-font-smoothing: antialiased !important;
 }
 
@@ -32,167 +36,253 @@
   color: inherit !important;
   font: inherit !important;
   line-height: inherit !important;
+  letter-spacing: normal !important;
   text-align: left !important;
+  text-decoration: none !important;
+  text-transform: none !important;
   vertical-align: baseline !important;
+  background: none;
+  box-shadow: none;
 }
+
+#lodvault-banner .lv-i {
+  display: block !important;
+  width: 16px !important;
+  height: 16px !important;
+  flex: none !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.75 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+  vertical-align: middle !important;
+}
+
+#lodvault-banner .lv-i.is-filled { fill: currentColor !important; }
+
+/* Doubled ID so the hidden state beats every display rule below. */
+#lodvault-banner#lodvault-banner .is-hidden,
+#lodvault-banner#lodvault-banner [hidden] { display: none !important; }
+
+/* ── Main row: brand · word + info · actions ───────────── */
 
 #lodvault-banner .lodw-row {
   display: flex !important;
   align-items: center !important;
-  gap: 9px !important;
+  gap: var(--lv-s-3) !important;
   min-width: 0 !important;
-  padding: 10px 12px !important;
-  overflow: hidden !important;
+  padding: var(--lv-s-3) var(--lv-s-4) !important;
 }
 
 #lodvault-banner .lodw-brand {
   display: inline-block !important;
   flex: 0 0 auto !important;
-  padding-right: 10px !important;
-  border-right: 1px solid rgba(168, 218, 220, 0.12) !important;
-  color: #e4eef4 !important;
-  font-size: 12px !important;
+  padding-right: var(--lv-s-3) !important;
+  border-right: 1px solid var(--lv-line) !important;
+  color: var(--lv-text) !important;
+  font-size: var(--lv-fs-sm) !important;
   font-weight: 800 !important;
   letter-spacing: -0.02em !important;
   white-space: nowrap !important;
 }
 
 #lodvault-banner .lodw-brand b {
-  color: #a8dadc !important;
+  color: var(--lv-accent-lt) !important;
   font-weight: 800 !important;
 }
 
-#lodvault-banner .lodw-dot {
-  display: inline-block !important;
-  width: 6px !important;
-  height: 6px !important;
-  flex: 0 0 6px !important;
-  border-radius: 50% !important;
-  background: #6a8da6 !important;
-  font-size: 0 !important;
-  line-height: 0 !important;
-}
-
-#lodvault-banner .lodw-dot.is-saved,
-#lodvault-banner .lodw-dot.is-auto { background: #39a7c4 !important; }
-
-#lodvault-banner .lodw-dot.is-favorited,
-#lodvault-banner .lodw-dot.is-auto.is-favorited {
-  width: 12px !important;
-  height: 12px !important;
-  flex-basis: 12px !important;
-  border-radius: 0 !important;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23e2c367'%3E%3Cpath d='M10 1.5l2.47 5.01 5.53.8-4 3.9.95 5.5L10 13.77l-4.95 2.94.95-5.5-4-3.9 5.53-.8z'/%3E%3C/svg%3E") no-repeat center/contain !important;
+#lodvault-banner .lodw-head {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: var(--lv-s-2) !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
 }
 
 #lodvault-banner .lodw-word {
   display: inline !important;
   flex: 0 0 auto !important;
-  color: #e4eef4 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
-  font-size: 15px !important;
+  color: var(--lv-text) !important;
+  font-family: var(--lv-serif) !important;
+  font-size: var(--lv-fs-lg) !important;
   font-weight: 500 !important;
   white-space: nowrap !important;
 }
 
 #lodvault-banner .lodw-info {
   display: block !important;
+  flex: 0 1 auto !important;
   min-width: 0 !important;
-  flex: 1 1 0 !important;
   overflow: hidden !important;
-  color: #b8cedb !important;
-  font-size: 12px !important;
+  color: var(--lv-text-2) !important;
+  font-size: var(--lv-fs-sm) !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
 }
 
+#lodvault-banner .lodw-saved {
+  display: inline-flex !important;
+  align-items: center !important;
+  align-self: center !important;
+  gap: var(--lv-s-1) !important;
+  flex: 0 0 auto !important;
+  min-height: 22px !important;
+  padding: 0 var(--lv-s-2) !important;
+  border-radius: var(--lv-r-full) !important;
+  background: var(--lv-ok-tint) !important;
+  color: var(--lv-ok) !important;
+  font-size: var(--lv-fs-xs) !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+}
+
+#lodvault-banner .lodw-saved .lv-i { width: 14px !important; height: 14px !important; }
+
 #lodvault-banner .lodw-actions {
   display: flex !important;
+  align-items: center !important;
   flex: 0 0 auto !important;
-  gap: 5px !important;
-  margin-left: 3px !important;
+  gap: var(--lv-s-2) !important;
 }
+
+/* ── Buttons ───────────────────────────────────────────── */
 
 #lodvault-banner button {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
+  gap: 6px !important;
   flex: 0 0 auto !important;
-  padding: 4px 9px !important;
-  border: 1px solid rgba(168, 218, 220, 0.18) !important;
-  border-radius: 999px !important;
+  min-width: var(--lv-control-sm) !important;
+  height: var(--lv-control-sm) !important;
+  padding: 0 10px !important;
+  border: 1px solid var(--lv-line-strong) !important;
+  border-radius: var(--lv-r-full) !important;
   outline: none !important;
   background: transparent !important;
-  color: #6a8da6 !important;
-  box-shadow: none !important;
-  font-size: 11px !important;
-  font-weight: 700 !important;
-  line-height: 1.3 !important;
-  text-align: center !important;
+  color: var(--lv-text-2) !important;
+  font-size: var(--lv-fs-xs) !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
   white-space: nowrap !important;
   cursor: pointer !important;
-  transition: background 0.15s, border-color 0.15s, color 0.15s !important;
+  transition: background-color var(--lv-dur-fast), border-color var(--lv-dur-fast), color var(--lv-dur-fast) !important;
 }
 
-#lodvault-banner button:hover {
-  border-color: #39a7c4 !important;
-  background: rgba(168, 218, 220, 0.07) !important;
-  color: #e4eef4 !important;
+#lodvault-banner button:hover:enabled {
+  border-color: var(--lv-accent) !important;
+  background: var(--lv-tint) !important;
+  color: var(--lv-text) !important;
 }
 
 #lodvault-banner button:focus-visible,
 #lodvault-banner .lodw-note-input:focus-visible {
-  outline: 2px solid #4fb9d4 !important;
+  outline: 2px solid var(--lv-accent-h) !important;
   outline-offset: 2px !important;
 }
 
-#lodvault-banner button[data-list="favorite"].is-active {
-  border-color: rgba(226, 195, 103, 0.35) !important;
-  background: rgba(226, 195, 103, 0.10) !important;
-  color: #e2c367 !important;
-}
-
-#lodvault-banner button[data-list="study"].is-active {
-  border-color: rgba(57, 167, 196, 0.38) !important;
-  background: rgba(57, 167, 196, 0.10) !important;
-  color: #a8dadc !important;
-}
-
 #lodvault-banner button:disabled {
-  opacity: 0.35 !important;
+  opacity: 0.5 !important;
   cursor: not-allowed !important;
 }
 
-#lodvault-banner .lodw-note-row {
-  padding: 0 12px 8px !important;
+#lodvault-banner button[data-list="favorite"].is-active {
+  border-color: color-mix(in srgb, var(--lv-fav) 45%, transparent) !important;
+  background: var(--lv-fav-tint) !important;
+  color: var(--lv-fav) !important;
+}
+
+#lodvault-banner button[data-list="study"].is-active {
+  border-color: color-mix(in srgb, var(--lv-accent) 50%, transparent) !important;
+  background: var(--lv-tint-strong) !important;
+  color: var(--lv-accent-lt) !important;
+}
+
+#lodvault-banner button[data-list].is-active:hover:enabled {
+  border-color: currentColor !important;
+}
+
+#lodvault-banner .lodw-audio {
+  width: var(--lv-control-sm) !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  color: var(--lv-accent-lt) !important;
+}
+
+#lodvault-banner .lodw-audio.is-playing {
+  border-color: var(--lv-accent) !important;
+  background: var(--lv-tint-strong) !important;
+}
+
+#lodvault-banner .lodw-audio.is-error {
+  border-color: var(--lv-danger-line) !important;
+  background: var(--lv-danger-tint) !important;
+  color: var(--lv-danger) !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #lodvault-banner .lodw-audio.is-playing {
+    animation: lodw-audio-pulse var(--lv-dur-loop) ease-in-out infinite !important;
+  }
+}
+
+@keyframes lodw-audio-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--lv-accent) 40%, transparent); }
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--lv-accent) 0%, transparent); }
 }
 
 #lodvault-banner .lodw-note-toggle {
-  gap: 4px !important;
-  padding: 2px 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  color: #6a8da6 !important;
-  font-size: 11px !important;
-  font-weight: 600 !important;
+  border-color: transparent !important;
+  color: var(--lv-text-2) !important;
 }
 
-#lodvault-banner .lodw-note-toggle:hover,
-#lodvault-banner .lodw-note-toggle:focus,
-#lodvault-banner .lodw-note-toggle:active {
-  border: 0 !important;
-  background: transparent !important;
-  color: #a8dadc !important;
+#lodvault-banner .lodw-note-icon { display: inline-flex !important; }
+
+/* ── Translations row ──────────────────────────────────── */
+
+#lodvault-banner .lodw-translations {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: var(--lv-s-1) var(--lv-s-5) !important;
+  margin: 0 var(--lv-s-4) !important;
+  padding: var(--lv-s-2) 0 var(--lv-s-3) !important;
+  border-top: 1px solid var(--lv-line) !important;
+  font-size: var(--lv-fs-sm) !important;
 }
 
-#lodvault-banner .lodw-note-toggle.is-hidden,
-#lodvault-banner .lodw-note-body.is-hidden { display: none !important; }
+#lodvault-banner .lodw-tr {
+  display: inline-flex !important;
+  align-items: baseline !important;
+  gap: var(--lv-s-2) !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
 
-#lodvault-banner .lodw-note-icon {
-  color: #39a7c4 !important;
-  font-size: 13px !important;
+#lodvault-banner .lodw-lang {
+  flex: 0 0 auto !important;
+  color: var(--lv-muted) !important;
+  font-size: var(--lv-fs-xs) !important;
   font-weight: 700 !important;
+  cursor: help !important;
+}
+
+#lodvault-banner .lodw-tr-value {
+  min-width: 0 !important;
+  overflow: hidden !important;
+  color: var(--lv-text) !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+/* ── Note ──────────────────────────────────────────────── */
+
+#lodvault-banner .lodw-note-row {
+  padding: 0 var(--lv-s-4) var(--lv-s-2) !important;
+}
+
+#lodvault-banner .lodw-note-row:has(.lodw-note-body.is-hidden) {
+  display: none !important;
 }
 
 #lodvault-banner .lodw-note-body { width: 100% !important; }
@@ -204,71 +294,69 @@
 #lodvault-banner .lodw-note-input {
   display: block !important;
   width: 100% !important;
-  min-height: 38px !important;
+  min-height: 44px !important;
   max-height: 120px !important;
   resize: vertical !important;
-  padding: 7px 9px !important;
-  border: 1px solid rgba(168, 218, 220, 0.18) !important;
-  border-radius: 7px !important;
+  padding: var(--lv-s-2) var(--lv-s-3) !important;
+  border: 1px solid var(--lv-line-strong) !important;
+  border-radius: var(--lv-r-sm) !important;
   outline: none !important;
-  background: #0b1520 !important;
-  color: #e4eef4 !important;
-  box-shadow: none !important;
-  font-family: Georgia, "Times New Roman", serif !important;
-  font-size: 12px !important;
+  background: var(--lv-page) !important;
+  color: var(--lv-text) !important;
+  font-family: var(--lv-serif) !important;
+  font-size: var(--lv-fs-md) !important;
   line-height: 1.4 !important;
 }
 
 #lodvault-banner .lodw-note-input::placeholder {
-  color: #6a8da6 !important;
+  color: var(--lv-muted) !important;
   opacity: 1 !important;
 }
 
 #lodvault-banner .lodw-note-input:focus {
-  border-color: #39a7c4 !important;
+  border-color: var(--lv-accent) !important;
 }
+
+#lodvault-banner .lodw-note-input:disabled { opacity: 0.6 !important; }
 
 #lodvault-banner .lodw-meta {
   display: block !important;
-  padding: 0 12px 8px !important;
-  color: #6a8da6 !important;
-  font-size: 10.5px !important;
+  padding: 0 var(--lv-s-4) var(--lv-s-2) !important;
+  color: var(--lv-muted) !important;
+  font-size: var(--lv-fs-xs) !important;
 }
 
 #lodvault-banner .lodw-meta[data-tone="saving"],
-#lodvault-banner .lodw-meta[data-tone="success"] { color: #a8dadc !important; }
-#lodvault-banner .lodw-meta[data-tone="error"] { color: #f29ba2 !important; }
+#lodvault-banner .lodw-meta[data-tone="success"] { color: var(--lv-accent-lt) !important; }
+#lodvault-banner .lodw-meta[data-tone="error"] { color: var(--lv-danger) !important; }
 
 #lodvault-banner .lodw-action-feedback {
-  padding: 0 12px 8px !important;
-  color: #7dd4a8 !important;
-  font-size: 11px !important;
+  display: block !important;
+  padding: 0 var(--lv-s-4) var(--lv-s-3) !important;
+  color: var(--lv-ok) !important;
+  font-size: var(--lv-fs-xs) !important;
   font-weight: 600 !important;
 }
 
-#lodvault-banner .lodw-action-feedback.is-error { color: #f29ba2 !important; }
-#lodvault-banner .lodw-action-feedback.is-hidden { display: none !important; }
+#lodvault-banner .lodw-action-feedback.is-error { color: var(--lv-danger) !important; }
+
+/* ── Warning: extension updated, page needs a reload ───── */
 
 #lodvault-banner.is-warning {
-  border-color: rgba(230, 96, 106, 0.45) !important;
-  border-left-color: #e6606a !important;
+  border-color: var(--lv-danger-line) !important;
+  background: color-mix(in srgb, var(--lv-danger) 6%, var(--lv-surface)) !important;
 }
-#lodvault-banner.is-warning .lodw-dot { background: #e6606a !important; }
 #lodvault-banner.is-warning .lodw-word,
-#lodvault-banner.is-warning .lodw-info { color: #f29ba2 !important; }
+#lodvault-banner.is-warning .lodw-info { color: var(--lv-danger) !important; }
+#lodvault-banner.is-warning .lodw-word { font-family: var(--lv-sans) !important; font-size: var(--lv-fs-sm) !important; font-weight: 700 !important; }
 
 @media (max-width: 700px) {
-  #lodvault-banner .lodw-row { flex-wrap: wrap !important; gap: 7px !important; }
-  #lodvault-banner .lodw-info {
-    order: 10 !important;
-    flex: 1 0 calc(100% - 24px) !important;
-    padding-left: 15px !important;
-  }
+  #lodvault-banner .lodw-row { flex-wrap: wrap !important; gap: var(--lv-s-2) var(--lv-s-3) !important; }
+  #lodvault-banner .lodw-head { flex: 1 1 calc(100% - 120px) !important; }
   #lodvault-banner .lodw-actions {
     order: 20 !important;
     width: 100% !important;
-    margin-left: 0 !important;
-    padding-left: 15px !important;
+    flex-wrap: wrap !important;
   }
 }
 

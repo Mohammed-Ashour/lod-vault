@@ -329,6 +329,7 @@ function loadContentScript({
   };
 
   const source = `${fs.readFileSync(path.join(repoRoot, "scripts/lod-article.js"), "utf8")}
+${fs.readFileSync(path.join(repoRoot, "scripts/inpage-ui.js"), "utf8")}
 ${fs.readFileSync(path.join(repoRoot, "scripts/page-banner.js"), "utf8")}
 ${fs.readFileSync(path.join(repoRoot, "scripts/content.js"), "utf8")}
 ;globalThis.__contentTest = {

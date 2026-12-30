@@ -50,6 +50,7 @@ cp \
   scripts/card-registry.js \
   scripts/flashcards-exercises.js \
   scripts/icons.js \
+  scripts/inpage-ui.js \
   scripts/lens-lookup.js \
   scripts/lexicon-store.js \
   scripts/lens-overlay-shell.js \

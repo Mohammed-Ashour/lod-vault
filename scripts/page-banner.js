@@ -130,11 +130,110 @@
       }
     }
 
-    function buttonLabel(listName, active) {
-      if (listName === "favorite") {
-        return active ? "★ Favorited" : "☆ Favorite";
+    const LIST_LABELS = { favorite: "Favorite", study: "Study" };
+    const TRANSLATION_ORDER = Array.isArray(store.TRANSLATION_LANGUAGE_ORDER) && store.TRANSLATION_LANGUAGE_ORDER.length
+      ? store.TRANSLATION_LANGUAGE_ORDER
+      : ["en", "fr", "de", "pt", "nl"];
+    let bannerAudio = null;
+
+    function getUi() {
+      return globalThis.LodVaultInpageUi || null;
+    }
+
+    function setButtonIcon(element, name, opts = {}) {
+      const ui = getUi();
+      if (!element || !ui) return;
+      const current = element.querySelector(".lv-i");
+      const wantsFilled = Boolean(opts.filled);
+      if (current?.classList.contains(`lv-i-${name}`) && current.classList.contains("is-filled") === wantsFilled) return;
+      const next = ui.icon(name, opts);
+      if (current) current.replaceWith(next);
+      else element.prepend(next);
+    }
+
+    function renderListButton(button, active) {
+      const listName = button.dataset.list;
+      const isFavorite = listName === "favorite";
+      setButtonIcon(button, isFavorite ? "star" : (active ? "check" : "plus"), { filled: isFavorite && active });
+      let label = button.querySelector(".lodw-toggle-label");
+      if (!label) {
+        label = document.createElement("span");
+        label.className = "lodw-toggle-label";
+        button.appendChild(label);
       }
-      return active ? "✓ Study" : "+ Study";
+      label.textContent = LIST_LABELS[listName] || listName;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", active ? "true" : "false");
+    }
+
+    function renderTranslations(banner, entry) {
+      const row = banner.querySelector(".lodw-translations");
+      if (!row) return;
+      const translations = entry?.translations || {};
+      const pairs = [];
+      for (const lang of TRANSLATION_ORDER) {
+        const value = String(translations[lang] || "").trim();
+        if (!value) continue;
+        const pair = document.createElement("span");
+        pair.className = "lodw-tr";
+        const code = document.createElement("abbr");
+        code.className = "lodw-lang";
+        code.textContent = lang.toUpperCase();
+        code.title = store.TRANSLATION_LANGUAGE_LABELS?.[lang] || lang.toUpperCase();
+        const text = document.createElement("span");
+        text.className = "lodw-tr-value";
+        text.textContent = value.split(" · ").join(", ");
+        pair.append(code, text);
+        pairs.push(pair);
+      }
+      row.replaceChildren(...pairs);
+      row.classList.toggle("is-hidden", pairs.length === 0);
+    }
+
+    function setAudioState(button, state) {
+      if (!button) return;
+      button.classList.toggle("is-playing", state === "playing");
+      button.classList.toggle("is-error", state === "error");
+      const label = state === "error" ? "Pronunciation unavailable" : "Play pronunciation";
+      button.setAttribute("aria-label", label);
+      button.title = label;
+    }
+
+    function stopBannerAudio() {
+      if (!bannerAudio) return;
+      bannerAudio.audio.pause();
+      setAudioState(bannerAudio.button, "");
+      bannerAudio = null;
+    }
+
+    function playBannerAudio(button) {
+      const entry = getCurrentEntry();
+      const id = String(entry?.id || "").trim().toLowerCase();
+      if (!id || typeof Audio !== "function") return;
+
+      const wasPlaying = bannerAudio?.button === button && bannerAudio?.id === id;
+      stopBannerAudio();
+      if (wasPlaying) return;
+
+      const audio = new Audio(`https://lod.lu/uploads/OGG/${encodeURIComponent(id)}.ogg`);
+      const current = { audio, button, id };
+      bannerAudio = current;
+      setAudioState(button, "");
+      const fail = () => {
+        if (bannerAudio !== current) return;
+        bannerAudio = null;
+        setAudioState(button, "error");
+      };
+      audio.addEventListener("playing", () => {
+        if (bannerAudio === current) setAudioState(button, "playing");
+      });
+      audio.addEventListener("ended", () => {
+        if (bannerAudio !== current) return;
+        bannerAudio = null;
+        setAudioState(button, "");
+      });
+      audio.addEventListener("error", fail);
+      audio.play()?.catch?.(fail);
     }
 
     function ensureBanner() {
@@ -148,26 +247,41 @@
         banner.innerHTML = `
           <div class="lodw-row">
             <span class="lodw-brand"><b>LOD</b>Vault</span>
-            <span class="lodw-dot" aria-hidden="true"></span>
-            <span class="lodw-word"></span>
-            <span class="lodw-info"></span>
+            <div class="lodw-head">
+              <span class="lodw-word"></span>
+              <span class="lodw-info"></span>
+              <span class="lodw-saved is-hidden"><span class="lodw-saved-label">Saved</span></span>
+            </div>
             <div class="lodw-actions">
-              <button type="button" data-list="favorite"></button>
-              <button type="button" data-list="study"></button>
+              <button type="button" class="lodw-audio" aria-label="Play pronunciation" title="Play pronunciation"></button>
+              <button type="button" class="lodw-toggle" data-list="favorite" aria-pressed="false"></button>
+              <button type="button" class="lodw-toggle" data-list="study" aria-pressed="false"></button>
+              <button type="button" class="lodw-note-toggle" aria-expanded="false" aria-controls="lodw-note-input">
+                <span class="lodw-note-icon" aria-hidden="true"></span>
+                <span class="lodw-note-toggle-label">Add note</span>
+              </button>
             </div>
           </div>
+          <div class="lodw-translations is-hidden"></div>
           <div class="lodw-note-row">
-            <button type="button" class="lodw-note-toggle" aria-expanded="false">
-              <span class="lodw-note-icon" aria-hidden="true">+</span>
-              <span class="lodw-note-toggle-label">Note</span>
-            </button>
             <div class="lodw-note-body is-hidden">
-              <textarea id="lodw-note-input" class="lodw-note-input" rows="1" placeholder="Add a note…" disabled></textarea>
+              <textarea id="lodw-note-input" class="lodw-note-input" rows="2" aria-label="Note" placeholder="Add a note…" disabled></textarea>
             </div>
           </div>
           <div class="lodw-meta">Save to enable notes.</div>
           <p class="lodw-action-feedback is-hidden" role="status" aria-live="polite"></p>
         `;
+
+        const ui = getUi();
+        ui?.bindTheme(banner);
+        if (ui) {
+          ui.setIcon(banner.querySelector(".lodw-audio"), "audio");
+          ui.setIcon(banner.querySelector(".lodw-note-icon"), "pencil");
+          banner.querySelector(".lodw-saved")?.prepend(ui.icon("check"));
+        }
+        for (const button of banner.querySelectorAll("button[data-list]")) {
+          renderListButton(button, false);
+        }
 
         banner.addEventListener("input", (event) => {
           const textarea = event.target.closest(".lodw-note-input");
@@ -197,9 +311,14 @@
         });
 
         banner.addEventListener("click", (event) => {
+          const audioButton = event.target.closest(".lodw-audio");
+          if (audioButton) {
+            playBannerAudio(audioButton);
+            return;
+          }
           const toggle = event.target.closest(".lodw-note-toggle");
           if (!toggle || toggle.disabled) return;
-          const noteBody = toggle.closest(".lodw-note-row")?.querySelector(".lodw-note-body");
+          const noteBody = banner.querySelector(".lodw-note-body");
           if (!noteBody) return;
           setBannerNoteExpanded(toggle, noteBody, true);
           noteBody.querySelector(".lodw-note-input")?.focus();
@@ -239,8 +358,9 @@
       const infoEl = banner.querySelector(".lodw-info");
       infoEl.textContent = "Reload this page to re-enable.";
       infoEl.title = "";
-      const dot = banner.querySelector(".lodw-dot");
-      if (dot) { dot.className = "lodw-dot"; dot.textContent = ""; }
+      banner.querySelector(".lodw-saved")?.classList.add("is-hidden");
+      banner.querySelector(".lodw-translations")?.classList.add("is-hidden");
+      stopBannerAudio();
       const noteInput = getBannerNoteInput();
       if (noteInput) {
         bannerNoteController.clear(noteInput);
@@ -286,29 +406,25 @@
       banner.classList.remove("is-warning");
       banner.querySelector(".lodw-word").textContent = entry.word || "";
       const infoEl = banner.querySelector(".lodw-info");
-      const infoDisplay = articleReader.infoText?.(entry) || "";
-      const infoTitle = articleReader.infoTextFull?.(entry) || infoDisplay;
-      infoEl.textContent = infoDisplay;
-      infoEl.title = infoTitle;
+      const visitCount = Number(savedEntry?.visitCount || 0);
+      const infoParts = [entry.pos || ""];
+      if (visitCount > 0) infoParts.push(`Visited ${visitCount} ${visitCount === 1 ? "time" : "times"}`);
+      infoEl.textContent = infoParts.filter(Boolean).join(" · ");
+      infoEl.title = articleReader.infoTextFull?.(entry) || infoEl.textContent;
 
-      const dot = banner.querySelector(".lodw-dot");
-      if (dot) {
-        dot.className = "lodw-dot";
-        if (savedEntry?.favorite) {
-          dot.classList.add("is-favorited");
-        } else if (savedEntry) {
-          dot.classList.add("is-saved");
-        }
-        if (getCurrentAutoMode()) {
-          dot.classList.add("is-auto");
-        }
+      banner.querySelector(".lodw-saved")?.classList.toggle("is-hidden", !savedEntry);
+      const audioButton = banner.querySelector(".lodw-audio");
+      if (audioButton) {
+        if (bannerAudio && bannerAudio.id !== String(entry.id || "").toLowerCase()) stopBannerAudio();
+        audioButton.hidden = !entry.id;
+        if (!bannerAudio) setAudioState(audioButton, "");
       }
+      renderTranslations(banner, entry);
 
       for (const button of banner.querySelectorAll("button[data-list]")) {
         const isFavorite = button.dataset.list === "favorite";
         const active = isFavorite ? Boolean(savedEntry?.favorite) : Boolean(savedEntry?.study);
-        button.textContent = buttonLabel(button.dataset.list, active);
-        button.classList.toggle("is-active", active);
+        renderListButton(button, active);
       }
 
       syncBannerNote(savedEntry, entry);

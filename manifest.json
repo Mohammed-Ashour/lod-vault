@@ -84,10 +84,12 @@
         "scripts/note-autosave.js",
         "scripts/shared.js",
         "scripts/lod-article.js",
+        "scripts/inpage-ui.js",
         "scripts/page-banner.js",
         "scripts/content.js"
       ],
       "css": [
+        "styles/inpage-tokens.css",
         "styles/content.css"
       ]
     }
