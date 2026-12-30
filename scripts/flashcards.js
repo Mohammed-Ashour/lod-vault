@@ -518,9 +518,10 @@ function describeDailyProgress(today) {
   const parts = [`${complete ? "Done for today" : "Today"}: ${reviewsPart} · ${newPart}`];
   if (today.newReduced) parts.push("fewer new words while the backlog is large");
   // The bar shows the same counts as the text: what was studied today out of
-  // what today holds, reviews and new words together.
+  // what today holds, reviews and new words together. With no new-word limit
+  // the remaining new words are unbounded, so they stay out of the ceiling.
   const done = today.reviewsToday + today.newToday;
-  const total = done + today.dueCount + (limit === 0 ? 0 : today.newCount);
+  const total = done + today.dueCount + (limit === null || limit === 0 ? 0 : today.newCount);
   const ratio = complete ? 1 : total ? done / total : 0;
   return { text: parts.join(" · "), complete, ratio };
 }

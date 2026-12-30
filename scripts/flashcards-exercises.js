@@ -726,7 +726,11 @@
     dialog.setAttribute("aria-labelledby", "leech-title");
     const title = el(doc, "h3", "leech-title");
     title.id = "leech-title";
-    title.append(el(doc, "span", "leech-flag", "⚑"), ` ${lexicon?.lemma || entry?.word || ""} keeps slipping`);
+    const flag = el(doc, "span", "leech-flag");
+    const flagIcon = globalThis.LodIcons?.icon("flag", { size: "sm" });
+    if (flagIcon) flag.append(flagIcon);
+    else flag.textContent = "⚑";
+    title.append(flag, ` ${lexicon?.lemma || entry?.word || ""} keeps slipping`);
     dialog.append(title);
     dialog.append(el(doc, "p", "leech-copy", `Missed in ${lapses} reviews. Add a memory aid, choose fewer meanings or pause this word.`));
 

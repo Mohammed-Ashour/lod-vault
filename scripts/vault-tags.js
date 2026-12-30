@@ -44,7 +44,12 @@
     row.replaceChildren(
       ...tags.map((tag) => {
         const chip = el(doc, "span", { className: "lv-tag", "data-tag": tag }, `#${tag}`);
-        const remove = el(doc, "button", { type: "button", "aria-label": `Remove tag ${tag} from ${word}`, title: "Remove tag" }, "×");
+        const remove = el(doc, "button", { type: "button", "aria-label": `Remove tag ${tag} from ${word}`, title: "Remove tag" });
+        // The tag row lives in the Vault's generated document, which cannot
+        // load icons.js; inline the same SVG markup the export builder uses.
+        const store = globalThis.LodVaultStore;
+        if (store?.iconMarkup && store?.setHtml) store.setHtml(remove, store.iconMarkup("x", { size: "sm" }));
+        else remove.textContent = "×";
         remove.addEventListener("click", () => {
           void updateTags(id, tags.filter((item) => item !== tag), row);
         });
@@ -159,7 +164,7 @@
     let warning = doc.getElementById("lv-tag-sync-warning");
     if (!warning) {
       warning = el(doc, "p", { id: "lv-tag-sync-warning", role: "status" });
-      warning.style.cssText = "padding:12px;border:1px solid #d69b45;border-radius:8px;color:var(--text);background:var(--tint);";
+      warning.style.cssText = "padding:12px;border:1px solid var(--warn-line);border-radius:8px;color:var(--text);background:var(--tint);";
       const anchor = doc.getElementById("search-status") || doc.getElementById("search-input") || doc.body.firstChild;
       if (anchor) anchor.before(warning);
       else doc.body.append(warning);

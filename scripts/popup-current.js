@@ -164,6 +164,7 @@
       if (!state.currentEntry) {
         elements.currentWord.textContent = "—";
         elements.currentPos.textContent = "";
+        elements.currentPos.removeAttribute("title");
         elements.currentAudio.style.display = "none";
         elements.currentMeta.textContent = "";
         elements.currentMeanings.innerHTML = "";
@@ -180,11 +181,16 @@
       }
 
       const entry = savedEntry || state.currentEntry;
-      const posText = entry.pos || "";
       const meaningMarkup = store.buildMeaningCollapsibleMarkup(entry);
 
       elements.currentWord.textContent = state.currentEntry.word;
-      elements.currentPos.textContent = posText;
+      // Human-readable word type ("noun · neuter") instead of the raw LOD
+      // code; the code itself stays in the title, like the entry chips.
+      const pos = typeof store.describePos === "function"
+        ? store.describePos(entry.pos)
+        : { type: entry.pos || "", gender: "" };
+      elements.currentPos.textContent = [pos.type, pos.gender].filter(Boolean).join(" · ");
+      elements.currentPos.title = entry.pos || "";
       const audioUrl = typeof store.getAudioUrl === "function" ? store.getAudioUrl(entry) : null;
       elements.currentAudio.style.display = audioUrl ? "" : "none";
       elements.currentAudio.dataset.audioId = entry.id || "";

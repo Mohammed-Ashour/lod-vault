@@ -19,6 +19,12 @@ let actionFeedbackTimer = null;
 const langNames = LodVaultStore.TRANSLATION_LANGUAGE_LABELS;
 const langOrder = LodVaultStore.TRANSLATION_LANGUAGE_ORDER;
 
+// The page's effective theme (theme-init.js defaults to dark); exported
+// documents pin it so they don't fall back to the reader's OS preference.
+function currentVaultTheme() {
+  return document.documentElement.classList.contains("light") ? "light" : "dark";
+}
+
 function getPreviewActiveElement() {
   return frame.contentDocument?.activeElement || document.activeElement;
 }
@@ -197,26 +203,22 @@ function injectPreviewStyles(doc) {
       border-color: var(--accent);
       color: var(--text);
     }
-    .preview-toggle-pill-icon {
-      font-size: 12px;
-      line-height: 1;
-    }
     .preview-toggle-pill-label {
       text-transform: none;
       letter-spacing: 0;
     }
     .preview-toggle-pill.is-fav {
-      background: rgba(226,195,103,0.08);
-      border-color: var(--warn);
+      background: var(--fav-tint);
+      border-color: var(--warn-line);
       color: var(--warn);
     }
-    .preview-toggle-pill.is-fav:hover:enabled { background: rgba(226,195,103,0.14); }
+    .preview-toggle-pill.is-fav:hover:enabled { background: var(--warn-tint); }
     .preview-toggle-pill.is-study {
-      background: rgba(57,167,196,0.08);
+      background: var(--tint);
       border-color: var(--accent);
       color: var(--accent);
     }
-    .preview-toggle-pill.is-study:hover:enabled { background: rgba(57,167,196,0.14); }
+    .preview-toggle-pill.is-study:hover:enabled { background: var(--tint-strong); }
     .preview-delete-btn {
       display: inline-flex;
       align-items: center;
@@ -236,8 +238,8 @@ function injectPreviewStyles(doc) {
       transition: background 0.15s, color 0.15s;
     }
     .preview-delete-btn:hover {
-      background: rgba(230,96,106,0.08);
-      color: var(--danger, #e6606a);
+      background: var(--danger-tint);
+      color: var(--danger);
     }
     .preview-delete-btn:disabled {
       opacity: 0.5;
@@ -256,7 +258,7 @@ function injectPreviewStyles(doc) {
     }
     .preview-note-status[data-tone="saving"],
     .preview-note-status[data-tone="success"] { color: var(--accent); }
-    .preview-note-status[data-tone="error"] { color: var(--danger, #e6606a); }
+    .preview-note-status[data-tone="error"] { color: var(--danger); }
     .note-toggle {
       display: inline-flex;
       align-items: center;
@@ -327,7 +329,7 @@ function injectPreviewStyles(doc) {
       line-height: 1;
     }
     .audio-btn:hover {
-      background: rgba(57,167,196,0.12);
+      background: var(--tint-strong);
       border-color: var(--accent);
       color: var(--accent);
       transform: scale(1.08);
@@ -335,15 +337,15 @@ function injectPreviewStyles(doc) {
     .audio-btn:active { transform: scale(0.95); }
     .audio-btn svg { width: 14px; height: 14px; }
     .audio-btn.is-playing {
-      background: rgba(57,167,196,0.15);
+      background: var(--tint-strong);
       border-color: var(--accent);
       color: var(--accent);
       animation: audio-pulse 1s ease-in-out infinite;
     }
     .audio-btn.is-error {
-      background: rgba(230,96,106,0.08);
-      border-color: var(--danger, #e6606a);
-      color: var(--danger, #e6606a);
+      background: var(--danger-tint);
+      border-color: var(--danger);
+      color: var(--danger);
     }
     @keyframes audio-pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
   `;
@@ -618,7 +620,7 @@ function attachRemoveButtons(doc) {
     favBtn.type = "button";
     favBtn.className = "preview-toggle-pill" + (isFav ? " is-fav" : "");
     favBtn.title = isFav ? "Remove from favorites" : "Add to favorites";
-    LodVaultStore.setHtml(favBtn, '<span class="preview-toggle-pill-icon">' + (isFav ? "★" : "☆") + '</span><span class="preview-toggle-pill-label">Favorite</span>');
+    LodVaultStore.setHtml(favBtn, `${LodVaultStore.iconMarkup("star", { size: "sm", filled: isFav })}<span class="preview-toggle-pill-label">Favorite</span>`);
     favBtn.addEventListener("click", async () => {
       favBtn.disabled = true;
       try {
@@ -636,7 +638,7 @@ function attachRemoveButtons(doc) {
     studyBtn.type = "button";
     studyBtn.className = "preview-toggle-pill" + (isStudy ? " is-study" : "");
     studyBtn.title = isStudy ? "Remove from study list" : "Add to study list";
-    LodVaultStore.setHtml(studyBtn, '<span class="preview-toggle-pill-icon">' + (isStudy ? "●" : "○") + '</span><span class="preview-toggle-pill-label">Study</span>');
+    LodVaultStore.setHtml(studyBtn, `${LodVaultStore.iconMarkup(isStudy ? "check" : "plus", { size: "sm" })}<span class="preview-toggle-pill-label">Study</span>`);
     studyBtn.addEventListener("click", async () => {
       studyBtn.disabled = true;
       try {
@@ -653,7 +655,8 @@ function attachRemoveButtons(doc) {
     delBtn.type = "button";
     delBtn.className = "preview-delete-btn";
     delBtn.title = "Remove saved word";
-    delBtn.textContent = "×";
+    delBtn.setAttribute("aria-label", "Remove saved word");
+    LodVaultStore.setHtml(delBtn, LodVaultStore.iconMarkup("trash"));
     delBtn.addEventListener("click", async () => {
       delBtn.disabled = true;
       try {
@@ -736,7 +739,7 @@ async function renderPreview({ preserveView = false } = {}) {
   populateLangSelect(entries);
   renderExportScope();
 
-  const html = LodVaultStore.buildExportHtml(entries, { includeInlineScript: false });
+  const html = LodVaultStore.buildExportHtml(entries, { includeInlineScript: false, theme: currentVaultTheme() });
   const count = `${entries.length} word${entries.length === 1 ? "" : "s"}`;
 
   meta.textContent = count;
@@ -756,7 +759,7 @@ async function getExportEntries({ all = false } = {}) {
 
 async function downloadHtml({ all = false } = {}) {
   const entries = await getExportEntries({ all });
-  const html = LodVaultStore.buildExportHtml(entries);
+  const html = LodVaultStore.buildExportHtml(entries, { theme: currentVaultTheme() });
   const date = new Date().toISOString().slice(0, 10);
   const filtered = !all && hasActiveFilters();
   LodVaultStore.downloadTextFile(`lodvault-${filtered ? "filtered-" : ""}export-${date}.html`, html, "text/html");

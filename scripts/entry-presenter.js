@@ -704,6 +704,16 @@
       min-height: 24px; width: 170px; padding: 0 var(--s-2); border-radius: var(--r-full);
       border: 1px solid var(--accent); background: var(--page); color: var(--text); font-size: var(--fs-xs);
     }
+    .lv-tag-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); margin-top: var(--s-2); color: var(--muted); font-size: var(--fs-xs); }
+    .lv-tag-filter button {
+      display: inline-flex; align-items: center; min-height: var(--control-sm); padding: 0 var(--s-3);
+      border: 1px solid var(--line-strong); border-radius: var(--r-full);
+      background: transparent; color: var(--text-2); font-size: var(--fs-xs); font-weight: 600;
+      transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+    }
+    .lv-tag-filter button:hover { border-color: var(--accent); color: var(--text); }
+    .lv-tag-filter button[aria-pressed="true"] { border-color: var(--accent); color: var(--text); background: var(--tint); }
+    .lv-tag-filter .lv-save-deck { border-style: dashed; }
 
     /* Pronunciation */
     .audio-btn {

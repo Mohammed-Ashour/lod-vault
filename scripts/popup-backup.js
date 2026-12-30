@@ -378,7 +378,8 @@
 
     async function exportHtml() {
       const entries = await store.getEntries();
-      const html = store.buildExportHtml(entries);
+      const theme = document.documentElement.classList.contains("light") ? "light" : "dark";
+      const html = store.buildExportHtml(entries, { theme });
       const date = new Date().toISOString().slice(0, 10);
       store.downloadTextFile(`lodvault-export-${date}.html`, html, "text/html");
       ctx.showActionFeedback("HTML export downloaded.");

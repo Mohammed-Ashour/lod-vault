@@ -135,9 +135,14 @@
     if (!element) return element;
     themedRoots.add(element);
     paint(element);
-    installThemeWatch();
     return element;
   }
+
+  // Read the stored theme once at content-script start, before any root
+  // exists, so a bound root's first paint already carries the chosen theme
+  // instead of flashing the OS preference while storage.local.get (async)
+  // is still in flight.
+  installThemeWatch();
 
   globalThis.LodVaultInpageUi = {
     THEME_KEY,
