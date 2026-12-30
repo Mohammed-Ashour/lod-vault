@@ -31,9 +31,11 @@ test("popup paints local words before reading remote sync status", async () => {
 
   try {
     const document = dom.window.document;
-    assert.equal(document.getElementById("words-pane").classList.contains("is-active"), true);
+    // The popup opens on Today; local words are already painted in the Words pane.
+    assert.equal(document.getElementById("today-pane").classList.contains("is-active"), true);
+    assert.equal(document.getElementById("words-pane").classList.contains("is-active"), false);
     assert.equal(document.getElementById("stats-pane").classList.contains("is-active"), false);
-    assert.equal(document.getElementById("words-tab").getAttribute("aria-selected"), "true");
+    assert.equal(document.getElementById("today-tab").getAttribute("aria-selected"), "true");
     assert.equal(document.querySelectorAll(".saved-item").length, 2);
     assert.equal(syncReads, 0);
 
@@ -106,8 +108,8 @@ test("popup announces Favorite and Study membership changes", async () => {
   assert.equal(favoriteIcon.classList.contains("is-filled"), false, "Inactive star is an outline");
   assert.ok(doc.querySelector('[data-action="toggle-study"] svg.i-plus'), "Inactive Study pill shows plus");
   const deleteButton = doc.querySelector('[data-action="remove"]');
-  assert.ok(deleteButton.querySelector("svg.i-x"), "Delete shows the x icon");
-  assert.equal(deleteButton.getAttribute("aria-label"), "Delete saved word");
+  assert.ok(deleteButton.querySelector("svg.i-trash"), "Delete shows the trash icon");
+  assert.equal(deleteButton.getAttribute("aria-label"), "Delete Word 1");
   assert.equal(doc.querySelector('[data-action="toggle-favorite"]').textContent.trim(), "Favorite");
 
   doc.querySelector('[data-action="toggle-favorite"]').click();
@@ -178,17 +180,18 @@ test("popup highlights portable backup state, shows the Never chip, and removes 
   const portableCard = dom.window.document.getElementById("portable-backup-card");
   const portableChip = dom.window.document.getElementById("portable-backup-chip");
   const portableStatus = dom.window.document.getElementById("portable-backup-status");
-  const backupNowButton = dom.window.document.getElementById("portable-backup-now");
 
-  assert.equal(exportButton.textContent.trim(), "Backup JSON");
-  assert.equal(importButton.textContent.trim(), "Restore JSON");
+  assert.equal(exportButton.textContent.trim(), "Back up now");
+  assert.equal(importButton.textContent.trim(), "Restore JSON…");
   assert.equal(dom.window.document.getElementById("backup-section"), null);
   assert.equal(dom.window.document.getElementById("create-backup"), null);
+  assert.equal(dom.window.document.getElementById("portable-backup-now"), null);
   assert.match(portableStatus.textContent, /No backup created yet/i);
   assert.equal(portableCard.classList.contains("is-warning"), true);
   assert.equal(portableChip.textContent.trim(), "Never");
   assert.equal(portableChip.classList.contains("is-warning"), true);
-  assert.equal(backupNowButton.classList.contains("is-hidden"), false);
+  // With no backup yet, the export button is the primary "Back up now" action.
+  assert.equal(exportButton.classList.contains("btn-primary"), true);
 });
 
 test("popup updates portable backup status after Backup JSON runs", async () => {
@@ -220,7 +223,7 @@ test("popup updates portable backup status after Backup JSON runs", async () => 
   const portableCard = dom.window.document.getElementById("portable-backup-card");
   const portableChip = dom.window.document.getElementById("portable-backup-chip");
   const portableStatus = dom.window.document.getElementById("portable-backup-status");
-  const backupNowButton = dom.window.document.getElementById("portable-backup-now");
+  const exportButton = dom.window.document.getElementById("export-json");
   assert.equal(downloadCalls.length, 1);
   assert.match(downloadCalls[0].filename, /lodvault-export-\d{4}-\d{2}-\d{2}\.json/);
   assert.equal(downloadCalls[0].mimeType, "application/json");
@@ -231,7 +234,9 @@ test("popup updates portable backup status after Backup JSON runs", async () => 
   assert.equal(portableCard.classList.contains("is-success"), true);
   assert.equal(portableChip.textContent.trim(), "Up to date");
   assert.equal(portableChip.classList.contains("is-success"), true);
-  assert.equal(backupNowButton.classList.contains("is-hidden"), true);
+  // Up to date: the export button returns to a quiet secondary action.
+  assert.equal(exportButton.classList.contains("btn-primary"), false);
+  assert.equal(exportButton.classList.contains("btn-ghost"), true);
 });
 
 test("popup JSON backup includes flashcard review metadata", async () => {
@@ -512,15 +517,16 @@ test("popup shows the Needs backup chip and one-click Backup now action when the
   const portableCard = dom.window.document.getElementById("portable-backup-card");
   const portableChip = dom.window.document.getElementById("portable-backup-chip");
   const portableStatus = dom.window.document.getElementById("portable-backup-status");
-  const backupNowButton = dom.window.document.getElementById("portable-backup-now");
+  const exportButton = dom.window.document.getElementById("export-json");
 
   assert.equal(portableCard.classList.contains("is-warning"), true);
   assert.equal(portableChip.textContent.trim(), "Needs backup");
   assert.equal(portableChip.classList.contains("is-warning"), true);
-  assert.equal(backupNowButton.classList.contains("is-hidden"), false);
+  // The export button is the one-click "Back up now" primary action.
+  assert.equal(exportButton.classList.contains("btn-primary"), true);
   assert.match(portableStatus.textContent, /Newer local changes are not included yet/i);
 
-  backupNowButton.click();
+  exportButton.click();
   await new Promise((resolve) => setTimeout(resolve, 0));
 
   assert.equal(downloadCalls.length, 1);
@@ -1089,29 +1095,34 @@ test("popup marks a portable backup stale when review progress moved past the ex
     }
   });
 
-  const warning = dom.window.document.getElementById("backup-warning");
-  const warningMessage = dom.window.document.getElementById("backup-warning-message");
-
-  assert.equal(warning.classList.contains("is-hidden"), false);
-  assert.equal(warningMessage.textContent, "Portable backup is outdated");
+  // The standalone backup warning was consolidated into the backup card.
+  assert.equal(dom.window.document.getElementById("backup-warning"), null);
 
   const portableCard = dom.window.document.getElementById("portable-backup-card");
+  const portableChip = dom.window.document.getElementById("portable-backup-chip");
+  const portableStatus = dom.window.document.getElementById("portable-backup-status");
+
   assert.equal(portableCard.classList.contains("is-warning"), true);
+  assert.equal(portableChip.textContent.trim(), "Needs backup");
+  assert.equal(portableChip.classList.contains("is-warning"), true);
+  assert.match(portableStatus.textContent, /Newer local changes are not included yet/i);
 });
 
-test("popup keeps data controls behind the Data & settings disclosure", async () => {
+test("popup keeps data controls in the Data tab, separate from learner actions", async () => {
   const { dom } = await loadPopupScript({ entries: makeEntries(1) });
   const document = dom.window.document;
 
-  const details = document.getElementById("data-settings");
+  // The old <details> disclosure was replaced by the Data tab.
+  assert.equal(document.getElementById("data-settings"), null);
+
+  const statsPane = document.getElementById("stats-pane");
+  const wordsPane = document.getElementById("words-pane");
+  const todayPane = document.getElementById("today-pane");
   const syncRow = document.querySelector(".sync-row");
   const currentCard = document.getElementById("current-page-card");
   const studyCard = document.getElementById("study-card");
 
-  // Closed by default: one deliberate action (opening the disclosure) away.
-  assert.equal(details.open, false);
-
-  // Sync, backup, restore, history import and exports live inside it.
+  // Sync, backup, restore, history import and exports live in the Data tab.
   for (const id of [
     "sync-language-chips",
     "export-json",
@@ -1122,25 +1133,25 @@ test("popup keeps data controls behind the Data & settings disclosure", async ()
     "portable-backup-card",
     "restore-preview"
   ]) {
-    assert.ok(details.contains(document.getElementById(id)), `${id} should be inside the disclosure`);
+    assert.ok(statsPane.contains(document.getElementById(id)), `${id} should be inside the Data tab`);
+    assert.equal(wordsPane.contains(document.getElementById(id)), false, `${id} should not be in Words`);
+    assert.equal(todayPane.contains(document.getElementById(id)), false, `${id} should not be in Today`);
   }
-  assert.ok(details.contains(syncRow));
+  assert.ok(statsPane.contains(syncRow));
 
-  // Header navigation stays direct; the visible Stats & data tab makes a
+  // Header navigation stays direct; the visible Data tab makes a
   // duplicate settings gear unnecessary.
   assert.ok(document.querySelector(".popup-head .theme-btn"), "theme button lives in the header");
   assert.ok(document.querySelector(".popup-head #open-flashcards"));
   assert.ok(document.querySelector(".popup-head #open-preview"));
   assert.equal(document.getElementById("open-settings"), null);
-  assert.ok(document.getElementById("stats-pane").contains(document.getElementById("backup-warning")));
-  assert.equal(document.getElementById("words-pane").contains(document.getElementById("backup-warning")), false);
 
   // Learner actions come before data management in the tab order.
-  assert.ok(currentCard.compareDocumentPosition(details) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
-  assert.ok(studyCard.compareDocumentPosition(details) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.ok(currentCard.compareDocumentPosition(statsPane) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.ok(studyCard.compareDocumentPosition(statsPane) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
 });
 
-test("popup backup warning stays visible and actionable while a backup is needed", async () => {
+test("popup backup card stays visible and actionable while a backup is needed", async () => {
   const downloadCalls = [];
   const { dom } = await loadPopupScript({
     entries: makeEntries(1),
@@ -1152,21 +1163,28 @@ test("popup backup warning stays visible and actionable while a backup is needed
     }
   });
 
-  const warning = dom.window.document.getElementById("backup-warning");
-  const warningMessage = dom.window.document.getElementById("backup-warning-message");
-  const warningAction = dom.window.document.getElementById("backup-warning-action");
+  // The standalone backup warning was consolidated into the backup card.
+  assert.equal(dom.window.document.getElementById("backup-warning"), null);
 
-  assert.equal(warning.classList.contains("is-hidden"), false);
-  assert.equal(warningMessage.textContent, "No portable backup yet");
+  const portableCard = dom.window.document.getElementById("portable-backup-card");
+  const portableChip = dom.window.document.getElementById("portable-backup-chip");
+  const portableStatus = dom.window.document.getElementById("portable-backup-status");
+  const exportButton = dom.window.document.getElementById("export-json");
 
-  warningAction.click();
+  assert.equal(portableCard.classList.contains("is-warning"), true);
+  assert.equal(portableChip.textContent.trim(), "Never");
+  assert.match(portableStatus.textContent, /No backup created yet/i);
+  assert.equal(exportButton.classList.contains("btn-primary"), true);
+
+  exportButton.click();
   await flush();
 
   assert.equal(downloadCalls.length, 1);
-  assert.equal(warning.classList.contains("is-hidden"), true);
+  // After backing up, the card returns to a success state.
+  assert.equal(portableCard.classList.contains("is-warning"), false);
 });
 
-test("popup backup warning stays hidden while the portable backup is up to date", async () => {
+test("popup backup card shows an up-to-date state while the portable backup is current", async () => {
   const { dom } = await loadPopupScript({
     entries: makeEntries(1),
     portableBackupMeta: {
@@ -1175,11 +1193,15 @@ test("popup backup warning stays hidden while the portable backup is up to date"
     }
   });
 
-  const warning = dom.window.document.getElementById("backup-warning");
-  assert.equal(warning.classList.contains("is-hidden"), true);
+  assert.equal(dom.window.document.getElementById("backup-warning"), null);
+
+  const portableCard = dom.window.document.getElementById("portable-backup-card");
+  const portableChip = dom.window.document.getElementById("portable-backup-chip");
+  assert.equal(portableCard.classList.contains("is-success"), true);
+  assert.equal(portableChip.textContent.trim(), "Up to date");
 });
 
-test("popup opens the Data & settings disclosure when a restore preview is shown", async () => {
+test("popup reveals the restore preview inside the backup card when a file is selected", async () => {
   const { dom } = await loadPopupScript({
     entries: makeEntries(1),
     storeOverrides: {
@@ -1199,14 +1221,18 @@ test("popup opens the Data & settings disclosure when a restore preview is shown
     }
   });
 
-  const details = dom.window.document.getElementById("data-settings");
-  assert.equal(details.open, false);
+  // The old Data & settings <details> disclosure was replaced by the Data tab.
+  assert.equal(dom.window.document.getElementById("data-settings"), null);
+
+  const restorePreview = dom.window.document.getElementById("restore-preview");
+  const portableCard = dom.window.document.getElementById("portable-backup-card");
+  assert.equal(restorePreview.classList.contains("is-hidden"), true);
+  assert.ok(portableCard.contains(restorePreview), "restore preview lives inside the backup card");
 
   selectRestoreFile(dom, "{}");
   await flush();
 
-  assert.equal(details.open, true);
-  assert.equal(dom.window.document.getElementById("restore-preview").classList.contains("is-hidden"), false);
+  assert.equal(restorePreview.classList.contains("is-hidden"), false);
 });
 
 test("popup study banner ignores stale out-of-order flashcard-meta reads", async () => {
@@ -1279,7 +1305,10 @@ test("popup Today shows streak and reviewed-today once there is activity", async
   };
   const { dom } = await loadPopupScript({ entries: makeEntries(1), flashcardMeta });
   const activity = dom.window.document.getElementById("study-activity");
-  assert.equal(activity.textContent, "2-day streak · 1 reviewed today");
+  const chips = activity.querySelectorAll(".chip");
+  assert.equal(chips.length, 2);
+  assert.equal(chips[0].textContent, "2-day streak");
+  assert.equal(chips[1].textContent, "1 reviewed today");
   assert.equal(activity.classList.contains("is-hidden"), false);
 
   const { dom: quiet } = await loadPopupScript({ entries: makeEntries(1), flashcardMeta: {} });
