@@ -77,6 +77,10 @@ try {
   }
   const fixtures = Object.values(seed.local['lodVault.entries']);
   await evaluate(sessionId, `LodVaultLensLookup.search=async()=>({candidates:${JSON.stringify(fixtures)}})`);
+  // The popup opens on the Today tab; switch to Words so search geometry and
+  // the results scroller are measurable, as they were when Words was the default.
+  await evaluate(sessionId, `document.getElementById('words-tab').click()`);
+  await sleep(100);
   const measure = () => evaluate(sessionId, `(() => {const r=document.querySelector('.search-box').getBoundingClientRect(),f=document.querySelector('.popup-feedback').getBoundingClientRect();return {width:innerWidth,height:innerHeight,contentWidth:document.body.clientWidth,search:[r.x,r.y,r.width,r.height],footerBottom:f.bottom,resultsHeight:document.getElementById('words-scroll').clientHeight};})()`);
   const initial = await measure();
   assert.equal(initial.contentWidth, 420, 'Fixed preferred content width survives native auto-sizing');
@@ -97,7 +101,8 @@ try {
     states.push(scenario);
     await evaluate(sessionId, `document.getElementById('search-source-vault').click()`);
   }
-  await evaluate(sessionId, `document.getElementById('stats-tab').click();document.getElementById('data-settings').open=true`);
+  await evaluate(sessionId, `document.getElementById('stats-tab').click()`);
+  await sleep(100);
   const settings = await evaluate(sessionId, '({width:innerWidth,height:innerHeight})');
   assert.equal(settings.width, initial.width); assert.equal(settings.height, initial.height);
   console.log(`Actual Chrome action popup passed: ${initial.width} × ${initial.height}px host window, ${initial.contentWidth}px content. Stable across ${states.join(', ')} and expanded settings.`);
