@@ -636,7 +636,6 @@
     computeBreakdown,
     computeHeatmap,
     posGroup,
-    levelOf,
     readLexicon,
     render,
     init

@@ -537,11 +537,6 @@
     RESPONSE_CACHE_TTL_MS,
     BACKOFF_BASE_MS,
     BACKOFF_MAX_MS,
-    lexiconKey,
-    isLexiconKey,
-    idFromKey,
-    normalizeLexiconRecord,
-    isStale,
     getLexicon,
     getLexicons,
     getAllLexicons,
@@ -549,7 +544,6 @@
     saveLexicon,
     removeLexicons,
     importLexicons,
-    rebuildIndex,
     requestHydration,
     createHydrator
   };

@@ -806,12 +806,10 @@
   globalThis.LodVaultExercises = {
     GRADE,
     DEMONSTRATIVE,
-    keepsFinalN,
     articles,
     articleLine,
     senseText,
     clozeCandidates,
-    exampleNode,
     buildMeaningCard,
     renderLeechPanel,
     render,
