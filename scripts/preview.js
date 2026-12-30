@@ -125,20 +125,7 @@ document.addEventListener("DOMContentLoaded", () => {
 /* ── language filter ─────────────────────────────── */
 
 function applyLangFilter() {
-  const doc = frame.contentDocument;
-  if (!doc) return;
-
-  let style = doc.getElementById("lodvault-lang-style");
-  if (!style) {
-    style = doc.createElement("style");
-    style.id = "lodvault-lang-style";
-    doc.head.appendChild(style);
-  }
-
-  style.textContent = currentLang
-    ? `.chip[data-lang]:not([data-lang="${currentLang}"]) { display: none !important; }`
-    : "";
-
+  if (!frame.contentDocument) return;
   applyPreviewFilters();
 }
 

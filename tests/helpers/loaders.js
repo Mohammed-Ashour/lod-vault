@@ -561,6 +561,7 @@ async function loadPopupScript({
   };
 
   const POPUP_MODULE_PATHS = [
+    "scripts/icons.js",
     "scripts/popup-sync.js",
     "scripts/popup-current.js",
     "scripts/popup-list.js",
@@ -719,7 +720,7 @@ async function loadFlashcardsScript({ entries = [], storeOverrides = {}, localSt
   };
 
   context.globalThis = context;
-  for (const name of ["lexicon-store", "answer-grader", "card-registry", "flashcards-exercises"]) {
+  for (const name of ["icons", "lexicon-store", "answer-grader", "card-registry", "flashcards-exercises"]) {
     vm.runInNewContext(fs.readFileSync(path.join(repoRoot, `scripts/${name}.js`), "utf8"), context, { filename: `scripts/${name}.js` });
   }
   vm.runInNewContext(source, context, { filename: "scripts/flashcards.js" });

@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LODVault Flashcards</title>
   <script src="../scripts/theme-init.js"></script>
-  <link rel="stylesheet" href="../styles/blue-night.css">
+  <script src="../scripts/icons.js"></script>
+  <link rel="stylesheet" href="../styles/tokens.css">
+  <link rel="stylesheet" href="../styles/components.css">
   <link rel="stylesheet" href="../styles/flashcards.css">
   <link rel="stylesheet" href="../styles/answer-grader.css">
   <link rel="stylesheet" href="../styles/flashcards-exercises.css">
@@ -22,10 +24,10 @@
       <div class="toolbar">
         <button id="open-preview" class="text-link" title="Open Vault">Vault</button>
         <a id="open-stats" class="text-link" href="stats.html" title="Streak, forecast and retention">Progress</a>
-        <button id="direction-toggle" class="icon-btn direction" title="Toggle reverse cards (R)">Lux → EN</button>
-        <button type="button" class="icon-btn theme-btn" aria-label="Switch to light">☀</button>
+        <button id="direction-toggle" class="icon-btn direction" title="Toggle reverse cards (R)" aria-label="Lux to EN">Lux<span data-icon="arrow-right" data-icon-size="sm"></span>EN</button>
+        <button type="button" class="icon-btn theme-btn" aria-label="Switch to light"><span data-icon="sun"></span></button>
         <div class="menu-wrap">
-          <button id="session-trigger" aria-expanded="false" aria-controls="session-menu" class="btn-ghost" type="button">Session ▾</button>
+          <button id="session-trigger" aria-expanded="false" aria-controls="session-menu" class="btn-ghost" type="button">Session<span data-icon="chevron-down" data-icon-size="sm"></span></button>
           <div id="session-menu" class="menu session-menu">
             <div class="field">
               <label for="deck-filter">Deck</label>
@@ -150,7 +152,7 @@
             <div class="card-word-row">
               <h2 id="card-word">Word</h2>
               <button type="button" id="card-audio" class="audio-btn" title="Play pronunciation" aria-label="Play pronunciation" style="display:none">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                <span data-icon="audio" data-icon-size="sm"></span>
               </button>
             </div>
             <p id="card-type" class="muted"></p>
@@ -166,9 +168,9 @@
       <div id="mc-options" class="mc-options is-hidden"></div>
 
       <div class="actions">
-        <button id="prev-card" class="btn-ghost nav-btn">← Prev</button>
+        <button id="prev-card" class="btn-ghost nav-btn"><span data-icon="arrow-left" data-icon-size="sm"></span>Prev</button>
         <button id="flip-card" class="btn-primary nav-btn">Reveal</button>
-        <button id="next-card" class="btn-ghost nav-btn">Next →</button>
+        <button id="next-card" class="btn-ghost nav-btn">Next<span data-icon="arrow-right" data-icon-size="sm"></span></button>
       </div>
 
       <div id="rating-bar" class="rating-bar is-hidden" role="group" aria-label="How well did you remember it?"></div>

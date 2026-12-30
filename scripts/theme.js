@@ -6,7 +6,12 @@
   function syncControls(light) {
     const label = light ? "Switch to dark" : "Switch to light";
     document.querySelectorAll(".theme-btn").forEach((button) => {
-      button.textContent = light ? "☾" : "☀";
+      const icon = light ? "moon" : "sun";
+      if (globalThis.LodIcons) {
+        if (!button.querySelector(`.i-${icon}`)) globalThis.LodIcons.setIcon(button, icon);
+      } else {
+        button.textContent = light ? "☾" : "☀";
+      }
       button.title = label;
       button.setAttribute("aria-label", label);
     });

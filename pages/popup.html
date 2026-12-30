@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LODVault</title>
   <script src="../scripts/theme-init.js"></script>
-  <link rel="stylesheet" href="../styles/blue-night.css">
+  <script src="../scripts/icons.js"></script>
+  <link rel="stylesheet" href="../styles/tokens.css">
+  <link rel="stylesheet" href="../styles/components.css">
   <link rel="stylesheet" href="../styles/popup.css">
 </head>
 <body>
@@ -46,7 +48,7 @@
 
       <div class="search-row">
         <div class="search-box">
-          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <span data-icon="search" data-icon-size="sm"></span>
           <input id="search-input" type="search" placeholder="Search words, type, translation, note…" autocomplete="off" aria-label="Search saved words">
         </div>
       </div>
@@ -55,7 +57,7 @@
         <span id="search-status" class="search-status muted" aria-live="polite">Loading…</span>
         <span id="search-local-hint" class="muted">On this device</span>
       <div id="lod-search-language-row" class="lookup-language-row is-hidden">
-        <label for="lod-search-language">Search language</label>
+        <label class="sr-only" for="lod-search-language">Search language</label>
         <select id="lod-search-language" class="select">
           <option value="all">All languages</option>
           <option value="lb">Lëtzebuergesch</option>
@@ -77,21 +79,22 @@
           <h2 id="current-word">—</h2>
         </div>
         <p id="current-meta" class="capture-meta muted">Open a word on <code>lod.lu/artikel/…</code></p>
+        <span class="capture-chevron" aria-hidden="true"><span data-icon="chevron-down" data-icon-size="sm"></span></span>
         </summary>
         <div class="capture-body">
-          <button type="button" id="current-audio" class="audio-btn" aria-label="Play pronunciation" title="Play pronunciation" style="display:none"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="m11 5-5 4H2v6h4l5 4V5ZM16 8a6 6 0 0 1 0 8"/></svg></button>
+          <button type="button" id="current-audio" class="audio-btn" aria-label="Play pronunciation" title="Play pronunciation" style="display:none"><span data-icon="audio" data-icon-size="sm"></span></button>
         <div id="current-meanings" class="item-meanings"></div>
         <div class="word-actions">
           <div class="word-toggles">
             <button type="button" id="current-favorite" class="toggle-pill toggle-fav" disabled aria-pressed="false" aria-label="Favorite" title="Add to favorites">
-              <span class="toggle-pill-icon">☆</span><span class="toggle-pill-label">Favorite</span>
+              <span class="toggle-pill-icon"><span data-icon="star" data-icon-size="sm"></span></span><span class="toggle-pill-label">Favorite</span>
             </button>
             <button type="button" id="current-study" class="toggle-pill toggle-study" disabled aria-pressed="false" aria-label="Study list" title="Add to study list">
-              <span class="toggle-pill-icon">○</span><span class="toggle-pill-label">Study</span>
+              <span class="toggle-pill-icon"><span data-icon="plus" data-icon-size="sm"></span></span><span class="toggle-pill-label">Study</span>
             </button>
           </div>
           <button type="button" id="current-delete" class="icon-btn is-danger" disabled aria-label="Remove word" title="Remove saved word">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            <span data-icon="x"></span>
           </button>
         </div>
         <div class="note-section current-note-section">
@@ -130,6 +133,7 @@
 
       <details id="data-settings" class="data-settings">
         <summary class="data-settings-summary">
+          <span class="data-settings-chevron" aria-hidden="true"><span data-icon="chevron-right" data-icon-size="sm"></span></span>
           <span class="data-settings-label">Data &amp; settings</span>
         </summary>
 
@@ -219,7 +223,7 @@
         </section>
       </details>
 
-      <div class="stats-row" role="group" aria-label="Vault summary">
+      <div class="statline stats-row" role="group" aria-label="Vault summary">
         <div class="stat"><b id="favorite-count">0</b><span>Favorites</span></div>
         <div class="stat"><b id="study-count">0</b><span>Study</span></div>
         <div class="stat"><b id="history-count">0</b><span>History</span></div>
@@ -238,9 +242,9 @@
     <input id="import-json-file" type="file" accept="application/json,.json" hidden>
 
     <footer class="popup-feedback" aria-label="Action status">
-    <div id="action-feedback" class="action-feedback is-hidden" role="status" aria-live="polite"></div>
+    <div id="action-feedback" class="popup-feedback-message is-hidden" role="status" aria-live="polite"></div>
 
-    <div id="delete-undo" class="undo-toast is-hidden" role="status" aria-live="polite">
+    <div id="delete-undo" class="popup-feedback-undo is-hidden" role="status" aria-live="polite">
       <span id="delete-undo-message"></span>
       <button id="delete-undo-button" type="button">Undo</button>
     </div>

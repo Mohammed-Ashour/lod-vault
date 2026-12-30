@@ -100,12 +100,34 @@ test("popup announces Favorite and Study membership changes", async () => {
     }
   });
 
-  dom.window.document.querySelector('[data-action="toggle-favorite"]').click();
+  const doc = dom.window.document;
+  const favoriteIcon = doc.querySelector('[data-action="toggle-favorite"] .toggle-pill-icon svg');
+  assert.ok(favoriteIcon?.classList.contains("i-star"), "Favorite pill shows the star icon");
+  assert.equal(favoriteIcon.classList.contains("is-filled"), false, "Inactive star is an outline");
+  assert.ok(doc.querySelector('[data-action="toggle-study"] svg.i-plus'), "Inactive Study pill shows plus");
+  const deleteButton = doc.querySelector('[data-action="remove"]');
+  assert.ok(deleteButton.querySelector("svg.i-x"), "Delete shows the x icon");
+  assert.equal(deleteButton.getAttribute("aria-label"), "Delete saved word");
+  assert.equal(doc.querySelector('[data-action="toggle-favorite"]').textContent.trim(), "Favorite");
+
+  doc.querySelector('[data-action="toggle-favorite"]').click();
   await new Promise((resolve) => setTimeout(resolve, 0));
 
-  const feedback = dom.window.document.getElementById("action-feedback");
+  const feedback = doc.getElementById("action-feedback");
   assert.equal(feedback.classList.contains("is-hidden"), false);
   assert.match(feedback.textContent, /Added Word 1 to Favorites/);
+});
+
+test("popup pills show filled star and check for active Favorite and Study", async () => {
+  const entries = makeEntries(1);
+  entries[0].favorite = true;
+  entries[0].study = true;
+  const { dom } = await loadPopupScript({ entries });
+  const doc = dom.window.document;
+  assert.ok(doc.querySelector('[data-action="toggle-favorite"].is-active svg.i-star.is-filled'), "Active star is filled");
+  assert.ok(doc.querySelector('[data-action="toggle-study"].is-active svg.i-check'), "Active Study shows check");
+  assert.ok(doc.querySelector(".saved-item .meaning-toggle-arrow svg.i-chevron-right") || !doc.querySelector(".saved-item .meaning-toggle"), "Meaning toggle uses the chevron icon");
+  assert.equal(doc.querySelector(".saved-item .meaning-toggle-arrow")?.textContent.trim() || "", "");
 });
 
 test("popup deletion offers Undo and restores the complete entry", async () => {

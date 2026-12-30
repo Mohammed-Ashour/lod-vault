@@ -265,6 +265,13 @@
     return activity().dayToDate(day).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
   }
 
+  // Snowflake icon for frozen streak days; text fallback where icons.js is absent.
+  function freezeMark() {
+    return globalThis.LodIcons
+      ? globalThis.LodIcons.icon("snowflake", { className: "heat-freeze" })
+      : document.createTextNode("❄");
+  }
+
   function renderSummary(root, data, now) {
     const { info } = data.heatmap;
     const known = data.known;
@@ -273,7 +280,7 @@
     const tiles = [
       { value: info.streak, label: "day streak", detail: info.todayDone ? "Today counts" : "Study today to keep your streak" },
       { value: info.best, label: "best streak" },
-      { value: `${"❄".repeat(info.freezes) || "0"}`, label: "streak freezes", detail: `${info.towardsFreeze}/7 days to the next` },
+      { value: info.freezes, label: info.freezes === 1 ? "streak freeze" : "streak freezes", detail: `${info.towardsFreeze}/7 days to the next` },
       {
         value: known.known,
         label: "words you know",
@@ -325,13 +332,13 @@
         className: `heat-cell level-${cell.level} is-${cell.status}`,
         title: parts.join(" · "),
         "data-day": cell.key
-      }, cell.status === "frozen" ? [document.createTextNode("❄")] : []));
+      }, cell.status === "frozen" ? [freezeMark()] : []));
     }
     const legend = el("div", { className: "heat-legend" }, [
       el("span", { text: "Less" }),
       ...[0, 1, 2, 3, 4].map((level) => el("span", { className: `heat-cell level-${level}`, "aria-hidden": "true" })),
       el("span", { text: "More" }),
-      el("span", { className: "heat-cell is-frozen level-0", "aria-hidden": "true" }, [document.createTextNode("❄")]),
+      el("span", { className: "heat-cell is-frozen level-0", "aria-hidden": "true" }, [freezeMark()]),
       el("span", { text: "Freeze" }),
       el("span", { className: "heat-cell is-rest level-0", "aria-hidden": "true" }),
       el("span", { text: "Rest day" })

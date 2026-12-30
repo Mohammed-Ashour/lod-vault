@@ -49,6 +49,7 @@ cp \
   scripts/answer-grader.js \
   scripts/card-registry.js \
   scripts/flashcards-exercises.js \
+  scripts/icons.js \
   scripts/lens-lookup.js \
   scripts/lexicon-store.js \
   scripts/lens-overlay-shell.js \

@@ -1,0 +1,137 @@
+/* ────────────────────────────────────────────────────────────
+   LODVault design tokens — Blue Night
+   Navy night / cool paper day · one teal accent · Georgia for words.
+   The only place colours, type sizes, spacing, radii, shadows and
+   motion are defined. Page and component CSS consume these.
+   ──────────────────────────────────────────────────────────── */
+
+:root {
+  /* ── Night palette ─────────────────────────────────── */
+  --page:        #0b1520;
+  --surface:     #111d2e;
+  --raised:      #192d44;
+  --accent:      #39a7c4;
+  --accent-h:    #4fb9d4;
+  --accent-lt:   #a8dadc;   /* accent used as text/ink on surfaces */
+  --on-accent:   #06212b;
+  --accent-inverse: #0e6a82; /* accent on inverted (--text) grounds, e.g. toasts */
+  --text:        #e4eef4;
+  --text-2:      #b8cedb;
+  --muted:       #96afc1;
+  --line:        rgba(168, 218, 220, 0.09);
+  --line-strong: rgba(168, 218, 220, 0.18);
+  --tint:        rgba(168, 218, 220, 0.07);
+  --tint-strong: rgba(168, 218, 220, 0.12);
+  --scrim:       rgba(3, 10, 17, 0.72);
+
+  /* Status: ink colour + matching tint for backgrounds */
+  --ok:          #5ec48a;
+  --ok-tint:     rgba(94, 196, 138, 0.14);
+  --warn:        #e2c367;
+  --warn-tint:   rgba(226, 195, 103, 0.14);
+  --danger:      #e6606a;
+  --danger-tint: rgba(230, 96, 106, 0.14);
+  --on-danger:   #ffffff;
+  --fav:         #e2c367;   /* Favorites star */
+  /* Tinted fills and borders for status / favorite states */
+  --fav-tint:    color-mix(in srgb, var(--fav) 12%, transparent);
+  --ok-line:     color-mix(in srgb, var(--ok) 35%, transparent);
+  --warn-line:   color-mix(in srgb, var(--warn) 35%, transparent);
+  --danger-line: color-mix(in srgb, var(--danger) 35%, transparent);
+
+  /* Grammatical gender (deen / déi / dat) */
+  --gender-m:    #7fb4e6;
+  --gender-f:    #e39ac0;
+  --gender-n:    #9bd3a8;
+
+  /* Shadow colours (use the --shadow-N recipes below in components) */
+  --shadow:      rgba(2, 7, 13, 0.55);
+  --shadow-soft: rgba(2, 7, 13, 0.35);
+
+  /* ── Type ──────────────────────────────────────────── */
+  --serif: Georgia, "Times New Roman", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Scale: no UI text below 12px. Display sizes are for words and numbers. */
+  --fs-xs:   12px;  /* labels, meta, chips, hints */
+  --fs-sm:   13px;  /* controls, secondary text */
+  --fs-md:   14px;  /* body */
+  --fs-lg:   16px;  /* emphasis, list words */
+  --fs-xl:   20px;  /* section titles, page titles */
+  --fs-2xl:  26px;  /* numbers, popup headline */
+  --fs-3xl:  36px;  /* card word (mobile) */
+  --fs-4xl:  48px;  /* card word */
+
+  /* ── Space (4px grid) ──────────────────────────────── */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+
+  /* ── Radii ─────────────────────────────────────────── */
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-full: 999px;
+
+  /* ── Elevation ─────────────────────────────────────── */
+  --shadow-1: 0 1px 2px var(--shadow-soft);
+  --shadow-2: 0 8px 24px -8px var(--shadow);
+  --shadow-3: 0 18px 45px var(--shadow);
+
+  /* ── Motion ────────────────────────────────────────── */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 320ms;
+  --dur-loop: 1s;   /* repeating indicators, e.g. audio playing */
+
+  /* ── Control sizes ─────────────────────────────────── */
+  --control-sm: 28px;
+  --control: 34px;
+  --control-lg: 44px;
+
+  color-scheme: dark;
+}
+
+/* ── Day palette ─────────────────────────────────────── */
+html.light {
+  --page:        #f1f5f8;
+  --surface:     #ffffff;
+  --raised:      #e8eef4;
+  --accent:      #147f9c;
+  --accent-h:    #0f6f8a;
+  --accent-lt:   #0e6a82;
+  --on-accent:   #ffffff;
+  --accent-inverse: #a8dadc;
+  --text:        #13222e;
+  --text-2:      #43586a;
+  --muted:       #526a7c;
+  --line:        rgba(18, 48, 74, 0.14);
+  --line-strong: rgba(18, 48, 74, 0.22);
+  --tint:        rgba(15, 80, 110, 0.07);
+  --tint-strong: rgba(15, 80, 110, 0.12);
+  --scrim:       rgba(10, 22, 34, 0.35);
+
+  /* Day status inks are darkened to reach 4.5:1 on white and --page. */
+  --ok:          #1f7a4d;
+  --ok-tint:     rgba(31, 122, 77, 0.10);
+  --warn:        #8a6410;
+  --warn-tint:   rgba(185, 138, 31, 0.13);
+  --danger:      #b8323d;
+  --danger-tint: rgba(214, 69, 80, 0.10);
+  --fav:         #8f6209;
+
+  --gender-m:    #1f5f9e;
+  --gender-f:    #a3346f;
+  --gender-n:    #2a7a45;
+
+  --shadow:      rgba(28, 50, 70, 0.16);
+  --shadow-soft: rgba(28, 50, 70, 0.10);
+
+  color-scheme: light;
+}

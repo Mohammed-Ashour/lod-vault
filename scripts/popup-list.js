@@ -1,6 +1,6 @@
 (() => {
   function createListModule(ctx) {
-    const { store, chromeApi, state, elements } = ctx;
+    const { store, chromeApi, state, elements, icons } = ctx;
 
     const LIST_LIMIT = 10;
     const openDetails = new Set();
@@ -52,15 +52,15 @@
           <div class="saved-item-top">
             <span class="word-row">${typeof store.buildAudioBtnMarkup === "function" ? store.buildAudioBtnMarkup(entry) : ""}<a href="${store.escapeHtml(entry.url)}" target="_blank" rel="noreferrer" class="word-link">${store.escapeHtml(entry.word)}</a></span>
             <div class="item-controls">
-              <button type="button" class="toggle-pill toggle-fav ${entry.favorite ? "is-active" : ""}" data-action="toggle-favorite" data-id="${store.escapeHtml(entry.id)}" aria-pressed="${entry.favorite ? "true" : "false"}" title="${entry.favorite ? "Remove from favorites" : "Add to favorites"}"><span class="toggle-pill-icon">${entry.favorite ? "★" : "☆"}</span><span class="toggle-pill-label">Favorite</span></button>
-              <button type="button" class="toggle-pill toggle-study ${entry.study ? "is-active" : ""}" data-action="toggle-study" data-id="${store.escapeHtml(entry.id)}" aria-pressed="${entry.study ? "true" : "false"}" title="${entry.study ? "Remove from study list" : "Add to study list"}"><span class="toggle-pill-icon">${entry.study ? "●" : "○"}</span><span class="toggle-pill-label">Study</span></button>
-              <button type="button" class="control-btn control-delete" data-action="remove" data-id="${store.escapeHtml(entry.id)}" aria-label="Delete saved word" title="Delete saved word">×</button>
+              <button type="button" class="toggle-pill toggle-fav ${entry.favorite ? "is-active" : ""}" data-action="toggle-favorite" data-id="${store.escapeHtml(entry.id)}" aria-pressed="${entry.favorite ? "true" : "false"}" title="${entry.favorite ? "Remove from favorites" : "Add to favorites"}">${icons.pillMarkup("favorite", entry.favorite)}<span class="toggle-pill-label">Favorite</span></button>
+              <button type="button" class="toggle-pill toggle-study ${entry.study ? "is-active" : ""}" data-action="toggle-study" data-id="${store.escapeHtml(entry.id)}" aria-pressed="${entry.study ? "true" : "false"}" title="${entry.study ? "Remove from study list" : "Add to study list"}">${icons.pillMarkup("study", entry.study)}<span class="toggle-pill-label">Study</span></button>
+              <button type="button" class="control-btn control-delete" data-action="remove" data-id="${store.escapeHtml(entry.id)}" aria-label="Delete saved word" title="Delete saved word"><span data-icon="x"></span></button>
             </div>
           </div>
           ${subline ? `<p class="item-meta">${subline}</p>` : ""}
           ${lastVisitedText}
           ${meanings ? `<div class="item-meanings">${meanings}</div>` : ""}
-          <details class="saved-details"><summary>Example &amp; note</summary>
+          <details class="saved-details"><summary><span class="disclosure-chevron" aria-hidden="true"><span data-icon="chevron-right" data-icon-size="sm"></span></span>Example &amp; note</summary>
           ${entry.example ? `<p class="item-example">${store.escapeHtml(entry.example)}</p>` : ""}
           <div class="note-section">
             <button type="button" class="note-toggle${hasNote ? " is-hidden" : ""}" data-action="toggle-note" data-id="${store.escapeHtml(entry.id)}" aria-label="Add a note">+ Note</button>
@@ -139,6 +139,7 @@
         else openDetails.delete(row.dataset.id);
       }
       LodVaultStore.setHtml(elements.savedList, listMarkup);
+      icons.hydrate(elements.savedList);
       for (const row of elements.savedList.querySelectorAll(".saved-item")) {
         row.querySelector(".saved-details").open = openDetails.has(row.dataset.id);
         const section = notes.get(row.dataset.id);

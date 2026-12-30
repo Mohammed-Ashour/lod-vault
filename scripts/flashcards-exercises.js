@@ -122,7 +122,10 @@
   }
 
   function audioButton(doc, url, label, playAudio) {
-    const node = button(doc, "ex-audio", "▶", () => playAudio?.(url));
+    const node = button(doc, "ex-audio", "", () => playAudio?.(url));
+    const glyph = globalThis.LodIcons?.icon("play", { size: "sm", filled: true });
+    if (glyph) node.append(glyph);
+    else node.textContent = "▶";
     node.setAttribute("aria-label", label);
     node.title = label;
     return node;
@@ -188,7 +191,7 @@
     input.setAttribute("aria-label", label);
     if (width) {
       input.classList.add("ex-gap");
-      input.style.width = `calc(${Math.max(4, width + 1)}ch + 22px)`;
+      input.style.width = `calc(${Math.max(4, width + 1)}ch + 2 * var(--s-3) + 2px)`; // text + padding + borders
     }
     return input;
   }
@@ -245,7 +248,7 @@
     for (const [gender, letter, digit] of GENDER_KEYS) {
       const choice = button(doc, "ex-choice", "", () => answer(gender));
       choice.dataset.gender = gender;
-      choice.append(el(doc, "span", "ex-choice-text", DEMONSTRATIVE[gender]), el(doc, "kbd", "ex-key", `${letter.toUpperCase()} / ${digit}`));
+      choice.append(el(doc, "span", "ex-choice-text", DEMONSTRATIVE[gender]), el(doc, "kbd", "ex-key kbd", `${letter.toUpperCase()} / ${digit}`));
       choice.setAttribute("aria-label", `${DEMONSTRATIVE[gender]} (${GENDER_LABEL[gender]})`);
       choices.append(choice);
     }
@@ -530,7 +533,7 @@
     options.forEach((sense, index) => {
       const choice = button(doc, "ex-choice ex-option", "", () => answer(sense));
       choice.dataset.sense = String(sense.n);
-      choice.append(el(doc, "kbd", "ex-key", String(index + 1)), el(doc, "span", "ex-choice-text", senseText(sense, ctx.language)));
+      choice.append(el(doc, "kbd", "ex-key kbd", String(index + 1)), el(doc, "span", "ex-choice-text", senseText(sense, ctx.language)));
       list.append(choice);
     });
     root.append(list);

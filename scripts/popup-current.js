@@ -1,15 +1,13 @@
 (() => {
   function createCurrentModule(ctx) {
-    const { store, chromeApi, state, elements } = ctx;
+    const { store, chromeApi, state, elements, icons } = ctx;
 
     function setCurrentButtonState(button, active, kind) {
-      const icon = button.querySelector(".toggle-pill-icon");
+      icons.pill(button, kind, active);
       if (kind === "favorite") {
-        icon.textContent = active ? "★" : "☆";
         button.setAttribute("aria-pressed", active ? "true" : "false");
         button.title = active ? "Remove from favorites" : "Add to favorites";
       } else {
-        icon.textContent = active ? "●" : "○";
         button.setAttribute("aria-pressed", active ? "true" : "false");
         button.title = active ? "Remove from study list" : "Add to study list";
       }
@@ -171,6 +169,7 @@
         ? "Auto mode is recording this word."
         : "Save this word for later.");
       LodVaultStore.setHtml(elements.currentMeanings, meaningMarkup || "");
+      icons.hydrate(elements.currentMeanings);
       elements.currentFavorite.disabled = false;
       elements.currentStudy.disabled = false;
       elements.currentDelete.disabled = !savedEntry;

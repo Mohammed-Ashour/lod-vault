@@ -1,6 +1,6 @@
 (() => {
   function createSyncModule(ctx) {
-    const { store, chromeApi, state, elements } = ctx;
+    const { store, chromeApi, state, elements, icons } = ctx;
     const pendingSyncCapacityRefreshTimers = new Set();
     let retrySyncAction = null;
 
@@ -535,7 +535,7 @@
         >
           <span class="sync-language-chip-code">${store.escapeHtml(chipLabel)}</span>
           <span class="sync-language-chip-label">${store.escapeHtml(label)}</span>
-          ${selected ? '<span class="sync-language-chip-check" aria-hidden="true">✓</span>' : ""}
+          ${selected ? '<span class="sync-language-chip-check" aria-hidden="true"><span data-icon="check" data-icon-size="sm"></span></span>' : ""}
         </button>
       `;
     }
@@ -554,6 +554,7 @@
       LodVaultStore.setHtml(elements.syncLanguageChips, languageOrder
         .map((language) => buildSyncLanguageChipMarkup(language, selectedLanguages, maxSelected))
         .join(""));
+      icons.hydrate(elements.syncLanguageChips);
       elements.syncLanguageCount.textContent = `${selectedLanguages.length} of ${maxSelected} selected`;
       elements.syncLanguageCapacity.classList.toggle("sync-language-capacity", true);
       if (isStatsPaneActive() && !state.syncLanguagesSaving) void renderSyncCapacity();

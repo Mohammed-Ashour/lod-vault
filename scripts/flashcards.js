@@ -426,10 +426,7 @@ async function resumeSession() {
   if (elements.deckFilter) elements.deckFilter.value = state.filter;
   if (elements.orderMode) elements.orderMode.value = state.orderMode;
   if (elements.sessionSize) elements.sessionSize.value = state.sessionSize;
-  if (elements.directionToggle) {
-    elements.directionToggle.textContent = state.direction === "fwd" ? "Lux → EN" : "EN → Lux";
-    elements.directionToggle.classList.toggle("is-active", state.direction === "rev");
-  }
+  renderDirectionToggle();
   if (elements.modeSelect) elements.modeSelect.value = state.mode;
   renderResumeSession();
   renderDeck();
@@ -618,13 +615,21 @@ async function refreshSessionCards() {
   renderDeck();
 }
 
+// "Lux → EN": the arrow is an icon, so the button carries its name in words.
+function renderDirectionToggle() {
+  const toggle = elements.directionToggle;
+  if (!toggle) return;
+  const [from, to] = state.direction === "fwd" ? ["Lux", "EN"] : ["EN", "Lux"];
+  if (globalThis.LodIcons) toggle.replaceChildren(from, globalThis.LodIcons.icon("arrow-right", { size: "sm" }), to);
+  else toggle.textContent = `${from} → ${to}`;
+  toggle.setAttribute("aria-label", `${from} to ${to}`);
+  toggle.classList.toggle("is-active", state.direction === "rev");
+}
+
 function toggleDirection() {
   if (state.mode === "listening") return;
   state.direction = state.direction === "fwd" ? "rev" : "fwd";
-  if (elements.directionToggle) {
-    elements.directionToggle.textContent = state.direction === "fwd" ? "Lux → EN" : "EN → Lux";
-    elements.directionToggle.classList.toggle("is-active", state.direction === "rev");
-  }
+  renderDirectionToggle();
   state.revealed = false;
   renderDeck();
   if (state.sessionActive) void saveSession();
@@ -913,6 +918,7 @@ function renderDeck() {
   if (elements.cardAnswer) {
     // Do not expose the answer to assistive technology before a listening reveal.
     LodVaultStore.setHtml(elements.cardAnswer, listening && !state.revealed ? "" : buildAnswerMarkup(entry));
+    globalThis.LodIcons?.hydrate(elements.cardAnswer);
   }
 
   if (elements.mcOptions) {
@@ -1119,7 +1125,7 @@ function buildAnswerMarkup(entry) {
     ${entry.inflection ? `<p><strong>Inflection:</strong> ${LodVaultStore.escapeHtml(entry.inflection)}</p>` : ""}
     ${entry.example ? `<blockquote>${LodVaultStore.escapeHtml(entry.example)}</blockquote>` : ""}
     ${entry.note ? `<div class="note"><strong>Note:</strong> ${LodVaultStore.escapeHtml(entry.note)}</div>` : ""}
-    <p class="card-open-row"><a class="card-open-link" href="${LodVaultStore.escapeHtml(entry.url)}" target="_blank" rel="noreferrer">Open on LOD <span class="open-arrow" aria-hidden="true">↗</span></a></p>
+    <p class="card-open-row"><a class="card-open-link" href="${LodVaultStore.escapeHtml(entry.url)}" target="_blank" rel="noreferrer">Open on LOD <span data-icon="external-link" data-icon-size="sm"></span></a></p>
   `;
 }
 

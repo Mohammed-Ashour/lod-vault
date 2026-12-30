@@ -78,6 +78,28 @@ test("reverse direction shows translation on the front", async () => {
   assert.match(dom.window.document.getElementById("card-type").textContent, /Recall the Luxembourgish word/);
 });
 
+test("controls use SVG icons instead of glyphs and keep their names in words", async () => {
+  const { dom } = await loadFlashcardsScript({
+    entries: [makeEntry({ translations: { en: "house" } })]
+  });
+  const doc = dom.window.document;
+  const toggle = doc.getElementById("direction-toggle");
+
+  assert.ok(doc.querySelector("#session-trigger svg.i-chevron-down"));
+  assert.ok(doc.querySelector("#prev-card svg.i-arrow-left"));
+  assert.ok(doc.querySelector("#next-card svg.i-arrow-right"));
+  assert.ok(doc.querySelector("#card-audio svg.i-audio"));
+  assert.ok(doc.querySelector(".card-open-link svg.i-external-link"));
+  assert.ok(toggle.querySelector("svg.i-arrow-right"));
+  assert.equal(toggle.getAttribute("aria-label"), "Lux to EN");
+  assert.doesNotMatch(doc.querySelector(".appbar").textContent + doc.querySelector(".actions").textContent, /[▾←→↗▶☀☾]/);
+
+  toggle.click();
+  assert.equal(toggle.getAttribute("aria-label"), "EN to Lux");
+  assert.equal(toggle.textContent, "ENLux");
+  assert.ok(toggle.querySelector("svg.i-arrow-right"));
+});
+
 test("session mode shows bounded deck and summary after ratings", async () => {
   const entries = Array.from({ length: 12 }, (_, i) =>
     makeEntry({ id: `WORD${i}`, word: `Word${i}` })

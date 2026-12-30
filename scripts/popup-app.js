@@ -30,11 +30,45 @@
     let initialized = false;
     let actionFeedbackTimer = null;
 
+    // SVG icons from scripts/icons.js. Rendered markup carries
+    // <span data-icon> placeholders that hydrate() upgrades; live pills swap
+    // their icon in place through pill().
+    const icons = {
+      pillName(kind, active) {
+        return kind === "favorite" ? "star" : active ? "check" : "plus";
+      },
+      pillMarkup(kind, active) {
+        const filled = kind === "favorite" && active ? ' data-icon-filled="true"' : "";
+        return `<span class="toggle-pill-icon"><span data-icon="${icons.pillName(kind, active)}" data-icon-size="sm"${filled}></span></span>`;
+      },
+      pill(button, kind, active) {
+        const slot = button?.querySelector(".toggle-pill-icon");
+        const lodIcons = globalThis.LodIcons;
+        if (!slot || !lodIcons) return;
+        const name = icons.pillName(kind, active);
+        const filled = kind === "favorite" && Boolean(active);
+        const key = `${name}${filled ? ":filled" : ""}`;
+        if (slot.dataset.pillState === key && slot.querySelector("svg")) return;
+        lodIcons.setIcon(slot, name, { size: "sm", filled });
+        slot.dataset.pillState = key;
+      },
+      hydrate(root) {
+        const lodIcons = globalThis.LodIcons;
+        if (!root || !lodIcons) return;
+        // entry-presenter.js emits a text arrow; the popup swaps in the SVG.
+        root.querySelectorAll(".meaning-toggle-arrow").forEach((arrow) => {
+          if (!arrow.querySelector("svg")) lodIcons.setIcon(arrow, "chevron-right", { size: "sm" });
+        });
+        lodIcons.hydrate(root);
+      }
+    };
+
     const ctx = {
       store,
       chromeApi,
       state,
-      elements
+      elements,
+      icons
     };
 
     function showActionFeedback(message, tone = "success") {

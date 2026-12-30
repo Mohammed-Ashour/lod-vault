@@ -241,7 +241,7 @@
   }
 
   function buildDialog(doc) {
-    const dialog = el(doc, "dialog", { id: "deck-dialog", className: "deck-dialog", "aria-labelledby": "deck-dialog-title" });
+    const dialog = el(doc, "dialog", { id: "deck-dialog", className: "dialog deck-dialog", "aria-labelledby": "deck-dialog-title" });
     const form = el(doc, "form", { method: "dialog", className: "deck-form" });
     const name = el(doc, "input", { type: "text", id: "deck-name", maxlength: "32", required: true, placeholder: "e.g. Food nouns" });
     const tag = el(doc, "select", { id: "deck-tag" });
@@ -335,7 +335,9 @@
     list.replaceChildren(...saved.map((deck) => {
       const item = el(doc, "li", {});
       item.append(el(doc, "strong", {}, deck.name), el(doc, "span", { className: "deck-note" }, decks().describeFilter(deck.f)));
-      const remove = el(doc, "button", { type: "button", className: "icon-btn is-danger", "aria-label": `Delete deck ${deck.name}`, title: "Delete deck" }, "×");
+      const remove = el(doc, "button", { type: "button", className: "icon-btn is-danger", "aria-label": `Delete deck ${deck.name}`, title: "Delete deck" });
+      if (globalThis.LodIcons && doc === globalThis.document) globalThis.LodIcons.setIcon(remove, "x");
+      else remove.textContent = "×";
       remove.addEventListener("click", async () => {
         await decks().deleteDeck(deck.id);
         state.org = await decks().readOrg();
