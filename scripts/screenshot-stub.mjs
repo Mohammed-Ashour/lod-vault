@@ -1,5 +1,5 @@
 // screenshot-stub.mjs — chrome.* stub + seeded vault data for dev screenshots
-// and render verification. Shared by dev-screenshots.mjs.
+// and render verification.
 const now = () => new Date().toISOString();
 const daysAgo = (n) => new Date(Date.now() - n * 864e5).toISOString();
 const hoursFromNow = (h) => new Date(Date.now() + h * 36e5).toISOString();
