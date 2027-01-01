@@ -136,11 +136,11 @@ export const flows = {
   "activity-popup": {
     page: "pages/popup.html",
     width: 420,
-    height: 600,
+    height: 500,
     seed: () => studySeed({ reviewsToday: 10 }),
     async run(page) {
       await page.sleep(500);
-      await page.shot("activity-popup-today.png", "#study-card");
+      await page.shot("activity-popup-today.png", "#study-strip");
     }
   },
   // PR 2: the Progress page in both themes.

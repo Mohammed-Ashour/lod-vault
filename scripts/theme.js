@@ -8,13 +8,16 @@
     const label = light ? "Switch to dark" : "Switch to light";
     document.querySelectorAll(".theme-btn").forEach((button) => {
       const icon = light ? "moon" : "sun";
+      // Target the icon slot so the visible text label beside the glyph
+      // survives the swap.
+      const slot = button.querySelector(".nav-btn-icon") || button;
       if (globalThis.LodIcons) {
-        if (!button.querySelector(`.i-${icon}`)) globalThis.LodIcons.setIcon(button, icon);
+        if (!slot.querySelector(`.i-${icon}`)) globalThis.LodIcons.setIcon(slot, icon);
       } else {
-        button.textContent = light ? "☾" : "☀";
+        slot.textContent = light ? "☾" : "☀";
       }
       button.title = label;
-      button.setAttribute("aria-label", label);
+      button.setAttribute("aria-label", `Theme — ${label}`);
     });
   }
 

@@ -3,49 +3,31 @@ const popupApp = LodVaultPopupApp.createApp({ store: LodVaultStore, chrome });
 document.addEventListener("DOMContentLoaded", () => {
   void popupApp.init();
 
-  const tabs = document.querySelector(".popup-tabs");
+  // The Data pane is toggled from the header gear; the main pane (study
+  // strip + search + word list) is the default view.
+  const dataToggle = document.getElementById("toggle-data-pane");
+  const mainPane = document.getElementById("main-pane");
+  const statsPane = document.getElementById("stats-pane");
+
   const showPane = (name) => {
-    document.querySelectorAll(".popup-tab").forEach((tab) => {
-      const active = tab.dataset.pane === name;
-      tab.classList.toggle("is-active", active);
-      tab.setAttribute("aria-selected", String(active));
-      tab.tabIndex = active ? 0 : -1;
-    });
-    document.querySelectorAll(".popup-pane").forEach((pane) => {
-      pane.classList.toggle("is-active", pane.dataset.pane === name);
-    });
-    if (name === "stats") void popupApp.refreshDataStatus();
+    const showData = name === "stats";
+    mainPane?.classList.toggle("is-active", !showData);
+    statsPane?.classList.toggle("is-active", showData);
+    dataToggle?.setAttribute("aria-expanded", String(showData));
+    if (showData) void popupApp.refreshDataStatus();
   };
 
-  tabs?.addEventListener("click", (event) => {
-    const tab = event.target.closest(".popup-tab");
-    if (tab) showPane(tab.dataset.pane);
+  dataToggle?.addEventListener("click", () => {
+    const showData = !statsPane?.classList.contains("is-active");
+    showPane(showData ? "stats" : "main");
   });
 
-  tabs?.addEventListener("keydown", (event) => {
-    if (!event.target.matches(".popup-tab") || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-    event.preventDefault();
-    const items = [...tabs.querySelectorAll(".popup-tab")];
-    const index = items.indexOf(event.target);
-    const next = event.key === "Home" ? items[0] : event.key === "End" ? items.at(-1)
-      : items[(index + (event.key === "ArrowRight" ? 1 : items.length - 1)) % items.length];
-    showPane(next.dataset.pane);
-    next.focus();
+  // The empty-state CTA switches to LOD dictionary search and focuses the
+  // input so the first-open experience leads straight into a search.
+  document.getElementById("empty-search-lod")?.addEventListener("click", () => {
+    document.getElementById("search-source-lod")?.click();
+    document.getElementById("search-input")?.focus();
   });
-
-  // The open word on Today points to its full row in Words.
-  document.getElementById("today-current-show")?.addEventListener("click", () => {
-    showPane("words");
-    // Search LOD hides the vault panel and a vault query can filter the
-    // current word out; reset both so the row is actually visible.
-    popupApp.lookup.resetToVault();
-    document.getElementById("words-tab")?.focus();
-    document.getElementById("current-page-card")?.scrollIntoView?.({ block: "nearest" });
-  });
-
-  // The popup opens on Today: the day's review comes first. The last tab is
-  // not persisted.
-  showPane(tabs?.querySelector(".is-active")?.dataset.pane || "today");
 }, { once: true });
 
 window.addEventListener("unload", () => popupApp.destroy());

@@ -307,7 +307,7 @@ test("the Stats pane explains a stored sync failure and reassures about local wo
   });
   const { document } = dom.window;
 
-  document.getElementById("stats-tab").click();
+  document.getElementById("toggle-data-pane").click();
   await wait(20);
 
   const health = document.getElementById("sync-health-status");
