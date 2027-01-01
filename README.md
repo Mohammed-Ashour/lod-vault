@@ -20,17 +20,23 @@
 
 ## Current version
 
-The source version is **2.5.0**. It adds typed answers, plural and participle questions, gap-fill exercises and gender practice to Flashcards. All question modes share each word's review schedule. See the [2.5.0 release notes](docs/releases/2.5.0.md).
+The source version is **2.5.1**. It merges the popup's Today and Words tabs into one view with today's review queue and streak above saved words, labeled header actions (**Cards**, **Vault**, **Progress**, **Theme**, **Data**) and a header-toggled **Data** pane. All eight Flashcards question modes remain on each word's shared review schedule. See the [v2.5.1 release notes](https://github.com/Mohammed-Ashour/lod-vault/releases/tag/v2.5.1) and [release packages](#github-release-packages).
 
 The Chrome Web Store version may lag behind this repository while an update is under review.
 
 ### Popup
 
-<img src="docs/screenshots/popup-blue-night.png" width="380" alt="LODVault popup — Blue Night redesign" /> <img src="docs/screenshots/popup-blue-night-light.png" width="380" alt="LODVault popup — Blue Night light mode" />
+<img src="docs/screenshots/popup-blue-night.png" width="380" alt="LODVault popup in dark mode with today's review queue, search and saved words" /> <img src="docs/screenshots/popup-blue-night-light.png" width="380" alt="LODVault popup in light mode with today's review queue, search and saved words" />
 
-The popup shows today’s review queue above your saved words. Choose **My vault** or **Search LOD** to change where you search. Open **Data** for Auto mode, sync, backups and exports. The header also opens Cards, Vault and Progress. Use **Theme** to switch between light and dark mode.
+The popup keeps today's review queue and streak above your saved words. Choose **My vault** to filter saved words locally or **Search LOD** to query the dictionary. **Data** in the header opens settings, sync and backups; the header also opens **Cards**, **Vault** and **Progress**, and **Theme** switches between light and dark mode.
 
 <img src="docs/screenshots/popup-stats-blue-night.png" width="380" alt="LODVault popup — Data pane" /> <img src="docs/screenshots/popup-stats-blue-night-light.png" width="380" alt="LODVault popup — Data pane, light mode" />
+
+The **Data** pane puts vault counts, Auto mode, JSON backup and restore, sync settings and HTML/Anki export in one scrollable view (dark and light).
+
+<img src="docs/screenshots/popup-search-data.gif" width="380" alt="Animated walkthrough of filtering My vault, searching LOD and opening the Data pane in the popup" />
+
+Filter **My vault**, search LOD in English for “house” and expand a result, then open **Data**.
 
 ---
 
@@ -38,7 +44,7 @@ The popup shows today’s review queue above your saved words. Choose **My vault
 
 <img src="docs/screenshots/page-banner.png" width="640" alt="LODVault banner injected under a lod.lu article heading" />
 
-A banner appears under the heading on each `lod.lu/artikel/…` page. Save the word to Favorites or Study, read its translations or add a note.
+A banner appears under the heading on each `lod.lu/artikel/…` page. Toggle **Favorite** or **Study** to save the word to either list, play pronunciation audio, read its translations or open **Add note**. Saved words show a **Saved** badge and visit count.
 
 ---
 
@@ -46,17 +52,17 @@ A banner appears under the heading on each `lod.lu/artikel/…` page. Save the w
 
 Add tags with **+ Tag** on each word. The **Decks** button saves filters for tag, part of speech, gender, level, Favorites/Study, leech status and due date. Flashcards lists saved filters under **My decks**. Level filters require downloaded lexicon details; they do not download category word lists. Tags and saved decks sync together within a 7,000-byte payload budget; overflow stays local. A persistent Vault warning counts omitted tags, decks and deferred deletions. Deferred deletions may still appear on other devices. JSON backups retain all records. Editing requires a browser with Web Locks; unsupported browsers refuse writes rather than risk losing another page's changes.
 
-<img src="docs/screenshots/vault-blue-night.png" width="780" alt="LODVault vault — Blue Night redesign" /> <img src="docs/screenshots/vault-blue-night-light.png" width="780" alt="LODVault vault — Blue Night light mode" />
+<img src="docs/screenshots/vault-blue-night.png" width="780" alt="LODVault Vault page in dark mode showing saved words, tags and notes" /> <img src="docs/screenshots/vault-blue-night-light.png" width="780" alt="LODVault Vault page in light mode showing saved words, tags and notes" />
 
-The Vault lists your saved words with translations, examples and notes. Search, filter by language or change the sort order. Use **Export ▾** to download HTML or Anki files.
+The Vault lists your saved words with translations, inflections, examples and notes. Search, filter by tag or language or change the sort order. Use **Export ▾** to download HTML or Anki files.
 
-<img src="https://raw.githubusercontent.com/Mohammed-Ashour/lod-vault/b06c8460ab214516b9f776d78056914ed9de4fbd/webstore-250/05-tags-and-decks-1280x800.png" width="780" alt="Create a saved deck filtered by an Everyday tag in the Vault" />
+<img src="docs/screenshots/vault-tags-decks.png" width="780" alt="Create a saved deck named Food words filtered by the Food tag and Study list in the Vault's Decks dialog" />
 
 ---
 
 ### Flashcards
 
-<img src="docs/screenshots/flashcards-blue-night.png" width="780" alt="LODVault flashcards — Blue Night redesign" /> <img src="docs/screenshots/flashcards-blue-night-light.png" width="780" alt="LODVault flashcards — Blue Night light mode" />
+<img src="docs/screenshots/flashcards-blue-night.png" width="780" alt="LODVault Flashcards self-graded card revealed in dark mode with grade intervals" /> <img src="docs/screenshots/flashcards-blue-night-light.png" width="780" alt="LODVault Flashcards self-graded card revealed in light mode with grade intervals" />
 
 Open **Session → Mode** to choose how to practise:
 
@@ -71,23 +77,27 @@ Open **Session → Mode** to choose how to practise:
 | Fill the gap | Complete a LOD example sentence |
 | Choose the gender | Choose deen, déi or dat |
 
-Typed answers get spelling and accent feedback. Accent slips suggest Hard. Check the answer, then choose **Continue** to save the suggested grade or use an explicit override.
+Typed answers get spelling and accent feedback. Accent slips suggest Hard. After checking the answer, choose **Continue** to save the suggested grade or use **Too easy** / **I was right** to override it.
 
 All modes share the word's review schedule, retries and undo. They do not create separate skill schedules. Questions use cached LOD forms and examples. If a word lacks data for the selected exercise, the page explains the fallback to word writing. If dictionary details have not been cached, the page requests a bounded download and suggests Self-graded mode. Switch modes and try again after the download completes.
 
-In Self-graded mode, reveal the answer and choose Again, Good or Easy. Each button shows when the word will return. Enable Hard in the session settings, undo your last grade or resume a session after closing the tab.
+In Self-graded mode, reveal the answer and choose Again, Good or Easy. Each button shows when the word will return. Turn on **Session → Show a Hard button** for four grades, undo your last grade or resume a session after closing the tab.
 
-<img src="https://raw.githubusercontent.com/Mohammed-Ashour/lod-vault/b06c8460ab214516b9f776d78056914ed9de4fbd/webstore-250/01-fill-the-gap-1280x800.png" width="780" alt="Fill the gap in a LOD example sentence, with a typed answer and correct feedback" />
+<img src="docs/screenshots/flashcards-study.gif" width="780" alt="Animated walkthrough of flashcard study: reveal and grade a self-graded card, then switch Session Mode to Choose the gender and answer a gender question" />
 
-<img src="https://raw.githubusercontent.com/Mohammed-Ashour/lod-vault/b06c8460ab214516b9f776d78056914ed9de4fbd/webstore-250/02-write-the-plural-1280x800.png" width="380" alt="Write the plural question in Flashcards" /> <img src="https://raw.githubusercontent.com/Mohammed-Ashour/lod-vault/b06c8460ab214516b9f776d78056914ed9de4fbd/webstore-250/03-gender-feedback-1280x800.png" width="380" alt="Gender practice showing the correct article for Fra" />
+Reveal and grade a self-graded card, then switch to **Choose the gender** and pick a noun's article (**deen**, **déi** or **dat**).
+
+<img src="docs/screenshots/flashcards-fill-gap.png" width="780" alt="Fill the gap exercise with a correct typed answer and Continue feedback in Flashcards" />
+
+<img src="docs/screenshots/flashcards-plural.png" width="380" alt="Write the plural question (en Haus → zwee …) in Flashcards" /> <img src="docs/screenshots/flashcards-gender-feedback.png" width="380" alt="Gender practice showing déi as the correct article for Fra" />
 
 ### Progress
 
 Open **Progress** from the popup or Flashcards to see study history, streaks, upcoming reviews and an estimate of the words you know. Set rest days, optional daily reminders and whether the toolbar badge includes new words.
 
-<img src="https://raw.githubusercontent.com/Mohammed-Ashour/lod-vault/b06c8460ab214516b9f776d78056914ed9de4fbd/webstore-250/04-progress-1280x800.png" width="780" alt="Progress page with a study heatmap, streak and upcoming review counts" />
+<img src="docs/screenshots/progress-blue-night.png" width="780" alt="Progress page with the last-12-months heatmap, streak and freezes, 30-day review forecast and word breakdowns" />
 
-Screenshots use sample vocabulary and study history.
+All screenshots and animations show sample vocabulary and study history captured from the unpacked 2.5.1 extension.
 
 ---
 
@@ -131,6 +141,7 @@ If you prefer, you can still load it directly from source.
 
 ### Requirements
 - Google Chrome, Microsoft Edge, or any Chromium-based browser
+- Firefox (using the packaged Firefox build, not the source folder — see below)
 
 ### Install from the Chrome Web Store
 
@@ -139,7 +150,19 @@ If you prefer, you can still load it directly from source.
 2. Click **Add to Chrome**
 3. Confirm the installation
 
-### Install from source
+<h3 id="github-release-packages">GitHub release packages</h3>
+
+The [v2.5.1 GitHub release](https://github.com/Mohammed-Ashour/lod-vault/releases/tag/v2.5.1) provides `lodvault-v2.5.1.zip` for Chromium and `lodvault-firefox-v2.5.1.zip` for Firefox.
+
+To try the Firefox package temporarily:
+
+1. Unzip `lodvault-firefox-v2.5.1.zip`.
+2. In Firefox, open `about:debugging#/runtime/this-firefox`.
+3. Click **Load Temporary Add-on…** and select the unzipped `manifest.json`.
+
+Temporary add-ons are removed when Firefox restarts. For Firefox development, run `npm run package:release` and extract `dist/lodvault-firefox.zip`, then load the extracted `manifest.json` the same way.
+
+### Install from source (Chromium)
 
 1. [Download or clone this repository](https://github.com/Mohammed-Ashour/lod-vault)
 
@@ -180,16 +203,16 @@ The **LODVault** icon will appear in your browser toolbar.
 1. Open any word page on LOD, for example:  
    `https://lod.lu/artikel/SOZIALIST1`
 2. A **LODVault banner** appears directly under the word title
-3. Click **Save to Favorites** or **Add to Study**
+3. Click **Favorite** or **Study** in the banner (click again to remove it from that list)
 
 ### Manage your words
 - Click the **LODVault icon** in your browser toolbar to open the popup
-- Turn **Auto mode** on if you want every visited LOD article to be added to **Study** and **History** automatically
-- Choose up to **3 sync languages** for sync payload size control and use **Sync now** when you want an immediate push
-- Use **Import history** with a date range (7d / 30d / 90d / 365d / all time) to add missing LOD words
-- Review the import report and use **Backup JSON** before uninstalling or changing installations if you want a portable backup
+- Open **Data** in the popup header and turn **Auto mode** on if you want every visited LOD article to be added to **Study** and **History** automatically
+- In **Data**, choose up to **3 sync languages** for sync payload size control and use **Sync now** when you want an immediate push
+- In **Data**, choose a **History range** (**Last 7 days**, **Last 30 days**, **Last 90 days**, **Last year** or **All time**) and click **Import history** to add missing LOD words, then review the import report below it
+- Review the import report and use **Back up now** in **Data → JSON backup** before uninstalling or changing installations if you want a portable backup
 - **My vault** filters saved words without sending a dictionary request
-- **Search LOD** searches all supported languages by default, or a selected language. Favorite and Study are available on each result and fetch the full entry before saving. Expand a result for translations, an example and notes
+- **Search LOD** searches all supported languages by default, or a selected language. Favorite and Study are available on each result and fetch the full entry before saving. Expand **Translations, example & note** on a result to view details and edit notes
 - Dictionary searches send only the query text to LOD. Switching back to My vault keeps your local search
 - Play pronunciation audio, add notes, toggle lists, or delete saved words from there
 - Open **Vault** to add tags with **+ Tag**. Use **Decks** to name and save a filter, then select it under **Session → Deck → My decks** in Flashcards
@@ -228,12 +251,12 @@ The **LODVault** icon will appear in your browser toolbar.
 - Privacy note: LOD Lens runs in the browser and does not upload full page contents. Only the text you choose to look up is sent to the LOD dictionary API so the extension can fetch the translation.
 
 ### Preview and export
-- **Preview** — opens a live, searchable page of your saved words in a new tab
-- **HTML** — downloads a standalone HTML file you can keep or share
-- **Anki** — downloads a tab-separated text file ready for Anki import
-- **Backup JSON** downloads a portable backup of saved words, notes, tags, decks, flashcard progress and supported settings; use this before uninstalling or switching versions. Tick **Include dictionary details** to add the locally cached LOD details (genders, plurals, senses, examples) as well; they are otherwise fetched again from LOD after a restore
-- **Restore JSON** restores or merges a previous backup, including supported settings and flashcard review progress
-- **Import history** — optionally requests browser History permission and adds missing `lod.lu/artikel/*` words into your vault (does not delete or overwrite existing words)
+- **Vault** (popup header) — opens your saved words in the Vault tab, with search, tag filters and sorting
+- **Export HTML** (Data pane, or **Export ▾** in Vault) — downloads a standalone HTML file you can keep or share
+- **Export Anki** (Data pane, or **Export ▾** in Vault) — downloads a tab-separated text file ready for Anki import
+- **Back up now** (Data → JSON backup) downloads a portable backup of saved words, notes, tags, decks, flashcard progress and supported settings; use this before uninstalling or switching versions. Tick **Include dictionary details in the backup (bigger file)** to add the locally cached LOD details (genders, plurals, senses, examples) as well; they are otherwise fetched again from LOD after a restore
+- **Restore JSON…** (Data → JSON backup) opens a page to preview and merge a previous backup into your vault, including supported settings and flashcard review progress
+- **Import history** (Data → Export & import) — optionally requests browser History permission and adds missing `lod.lu/artikel/*` words into your vault (does not delete or overwrite existing words)
 
 ---
 
