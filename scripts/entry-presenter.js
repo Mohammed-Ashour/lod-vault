@@ -103,61 +103,61 @@
     ctrl.play(url, target);
   }
 
+  // Static SVG markup for the strings this file builds (popup, LOD Lens and
+  // the standalone export document, which can't load icons.js). Same Lucide
+  // paths and class names as scripts/icons.js; "quote" exists only here. The
+  // shapes are constants, so no data ever reaches this markup unescaped.
+  const STATIC_ICONS = {
+    "chevron-right": ["m9 18 6-6-6-6"],
+    audio: [
+      "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z",
+      "M16 9a5 5 0 0 1 0 6",
+      "M19.364 18.364a9 9 0 0 0 0-12.728"
+    ],
+    star: ["M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"],
+    check: ["M20 6 9 17l-5-5"],
+    plus: ["M5 12h14", "M12 5v14"],
+    x: ["M18 6 6 18", "m6 6 12 12"],
+    trash: ["M3 6h18", "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6", "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"],
+    note: [
+      "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
+      "M14 2v4a2 2 0 0 0 2 2h4", "M10 13H8", "M16 17H8"
+    ],
+    quote: [
+      "M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z",
+      "M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"
+    ],
+    search: ["M21 21l-4.3-4.3", "M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0z"]
+  };
+  const ICON_PX = { sm: 14, lg: 20 };
+
+  /**
+   * SVG markup string for an icon. Presentation attributes are set as well as
+   * the .i classes, so the icon renders in hosts that don't load components.css.
+   * @param {string} name key of STATIC_ICONS
+   * @param {{size?: "sm"|"lg", filled?: boolean, className?: string}} [opts]
+   */
+  function iconMarkup(name, opts = {}) {
+    const paths = STATIC_ICONS[name];
+    if (!paths) return "";
+    const px = ICON_PX[opts.size] || 16;
+    const classes = ["i", `i-${name}`];
+    if (opts.size) classes.push(`i-${opts.size}`);
+    if (opts.filled) classes.push("is-filled");
+    if (opts.className) classes.push(opts.className);
+    return `<svg class="${escapeHtml(classes.join(" "))}" viewBox="0 0 24 24" width="${px}" height="${px}"`
+      + ` fill="${opts.filled ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.75"`
+      + ` stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">`
+      + paths.map((d) => `<path d="${d}"/>`).join("")
+      + `</svg>`;
+  }
+
   function buildAudioBtnMarkup(entry, options = {}) {
     const id = (entry && (entry.id || entry.lod_id) || "").trim();
     if (!id) return "";
     const cssClass = options.cssClass || "audio-btn";
     const label = options.label || "Play pronunciation";
-    return `<button type="button" class="${escapeHtml(cssClass)}" data-audio-id="${escapeHtml(id)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>`;
-  }
-
-  function getAudioBtnCss(options = {}) {
-    const selector = options.selector || ".audio-btn";
-    return `
-    ${selector} {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 26px;
-      height: 26px;
-      padding: 0;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.05);
-      color: #5f8fa8;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
-      flex-shrink: 0;
-      line-height: 1;
-    }
-    ${selector}:hover {
-      background: rgba(57, 167, 196, 0.15);
-      border-color: rgba(57, 167, 196, 0.4);
-      color: #a8dadc;
-      transform: scale(1.08);
-    }
-    ${selector}:active {
-      transform: scale(0.95);
-    }
-    ${selector} svg {
-      width: 14px;
-      height: 14px;
-    }
-    ${selector}.is-playing {
-      background: rgba(57, 167, 196, 0.2);
-      border-color: rgba(57, 167, 196, 0.5);
-      color: #39a7c4;
-      animation: audio-pulse 1s ease-in-out infinite;
-    }
-    ${selector}.is-error {
-      background: rgba(230, 57, 70, 0.1);
-      border-color: rgba(230, 57, 70, 0.3);
-      color: #e63946;
-    }
-    @keyframes audio-pulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.1); }
-    }`;
+    return `<button type="button" class="${escapeHtml(cssClass)}" data-audio-id="${escapeHtml(id)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${iconMarkup("audio", { size: "sm" })}</button>`;
   }
 
   function escapeHtml(value) {
@@ -258,7 +258,7 @@
     ).join("");
 
     return `<button type="button" class="${escapeHtml(toggleClass)}" aria-expanded="false">`
-      + `<span class="meaning-toggle-arrow">&#x25B6;</span>`
+      + `<span class="meaning-toggle-arrow">${iconMarkup("chevron-right", { size: "sm" })}</span>`
       + `<span class="meaning-toggle-text">${escapeHtml(primaryText)}</span>`
       + `<span class="meaning-toggle-count">${escapeHtml(countLabel)}</span>`
       + `</button>`
@@ -281,61 +281,138 @@
     return first || null;
   }
 
-  function buildVisitMeta(entry) {
-    const normalized = normalizeEntry(entry);
-    if (!normalized.history) return "";
-
-    const parts = [];
-    const visitCount = normalizeVisitCount(normalized.visitCount) || 1;
-    parts.push(`Visited ${visitCount} time${visitCount === 1 ? "" : "s"}`);
-    if (normalized.lastVisitedAt) {
-      parts.push(`Last visited ${formatWhen(normalized.lastVisitedAt)}`);
+  function formatShortDate(value, now = new Date()) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    try {
+      return new Intl.DateTimeFormat(undefined, date.getFullYear() === now.getFullYear()
+        ? { month: "short", day: "numeric" }
+        : { month: "short", day: "numeric", year: "numeric" }).format(date);
+    } catch {
+      return date.toISOString().slice(0, 10);
     }
+  }
 
+  // "Saved Dec 29 · Visited 18 times". Full timestamps stay in the <time>
+  // title so the line can stay short.
+  function buildEntryMetaMarkup(entry) {
+    const normalized = normalizeEntry(entry);
+    const parts = [];
+    const saved = normalized.createdAt || normalized.updatedAt;
+    const savedLabel = formatShortDate(saved);
+    if (savedLabel) {
+      parts.push(`Saved <time datetime="${escapeHtml(saved)}" title="${escapeHtml(formatWhen(saved))}">${escapeHtml(savedLabel)}</time>`);
+    }
+    if (normalized.history) {
+      const visitCount = normalizeVisitCount(normalized.visitCount) || 1;
+      const last = normalized.lastVisitedAt;
+      const visits = `Visited ${visitCount} time${visitCount === 1 ? "" : "s"}`;
+      parts.push(last
+        ? `<span title="${escapeHtml(`Last visited ${formatWhen(last)}`)}">${escapeHtml(visits)}</span>`
+        : escapeHtml(visits));
+    }
     return parts.join(" · ");
   }
 
-  function buildEntryMarkup(entry) {
+  // LOD part-of-speech codes ("SUBST+N", "VRB", "ADJ") as plain words. Unknown
+  // codes are shown as stored.
+  function describePos(pos) {
+    const raw = String(pos || "").trim();
+    if (!raw) return { type: "", gender: "" };
+    const text = raw.toUpperCase();
+    let type = raw;
+    if (/^(SUBST|NOUN)/.test(text) || text === "N") type = "noun";
+    else if (/^(VRB|VERB)/.test(text) || text === "V") type = "verb";
+    else if (text.startsWith("ADJ")) type = "adjective";
+    else if (text.startsWith("ADV")) type = "adverb";
+    let gender = "";
+    const code = /^SUBST\+([MFN])/.exec(text)?.[1];
+    if (code === "M" || /\bMASKULIN/.test(text)) gender = "masculine";
+    else if (code === "F" || /\bFEMININ/.test(text)) gender = "feminine";
+    else if (code === "N" || /\bNEUTR/.test(text)) gender = "neuter";
+    return { type, gender };
+  }
+
+  // "house, building · household" → main sense plus muted alternatives.
+  function meaningValueMarkup(value) {
+    const text = String(value ?? "");
+    const at = text.indexOf(" · ");
+    if (at === -1) return escapeHtml(text);
+    return `${escapeHtml(text.slice(0, at))}<span class="meaning-alt"> · ${escapeHtml(text.slice(at + 3))}</span>`;
+  }
+
+  // The first translation is always visible; the toggle opens the rest. The
+  // toggle names its panel with aria-controls.
+  function buildEntryMeaningsMarkup(normalized) {
+    const items = getMeaningItems(normalized);
+    if (!items.length) return "";
+    const row = (item) => `<span class="meaning-label" data-lang="${escapeHtml(item.lang)}" title="${escapeHtml(item.label)}">${escapeHtml(item.chipLabel)}</span>`
+      + `<span class="meaning-value">${meaningValueMarkup(item.value)}</span>`;
+    const [first, ...rest] = items;
+    if (!rest.length) {
+      return `<div class="meanings"><div class="meaning-row meaning-primary">${row(first)}</div></div>`;
+    }
+    const panelId = `meanings-${normalized.id}`;
+    return `<div class="meanings">`
+      + `<div class="meaning-row meaning-primary">${row(first)}`
+      + `<button type="button" class="meaning-toggle" aria-expanded="false" aria-controls="${escapeHtml(panelId)}">`
+      + `<span class="meaning-toggle-arrow">${iconMarkup("chevron-right", { size: "sm" })}</span>`
+      + `<span class="meaning-toggle-count">${items.length} translations</span></button></div>`
+      + `<div class="meaning-expand" id="${escapeHtml(panelId)}">`
+      + rest.map((item) => `<div class="meaning-row">${row(item)}</div>`).join("")
+      + `</div></div>`;
+  }
+
+  function buildEntryActionsMarkup(normalized, live) {
+    if (!live) {
+      const chips = [];
+      if (normalized.favorite) chips.push(`<span class="chip chip-list chip-list-favorite">${iconMarkup("star", { size: "sm", filled: true })}Favorite</span>`);
+      if (normalized.study) chips.push(`<span class="chip chip-list chip-list-study">${iconMarkup("check", { size: "sm" })}Study</span>`);
+      return chips.length ? `<div class="entry-actions">${chips.join("")}</div>` : "";
+    }
+    const word = normalized.word || normalized.id;
+    const fav = Boolean(normalized.favorite);
+    const study = Boolean(normalized.study);
+    return `<div class="entry-actions preview-entry-actions">`
+      + `<button type="button" class="preview-toggle-pill toggle-fav${fav ? " is-fav" : ""}" data-action="favorite" aria-pressed="${fav}" title="${fav ? "Remove from Favorites" : "Add to Favorites"}">`
+      + `${iconMarkup("star", { size: "sm", filled: fav })}<span class="preview-toggle-pill-label">Favorite</span></button>`
+      + `<button type="button" class="preview-toggle-pill toggle-study${study ? " is-study" : ""}" data-action="study" aria-pressed="${study}" title="${study ? "Remove from Study" : "Add to Study"}">`
+      + `${iconMarkup(study ? "check" : "plus", { size: "sm" })}<span class="preview-toggle-pill-label">Study</span></button>`
+      + `<button type="button" class="preview-delete-btn" data-action="delete" aria-label="${escapeHtml(`Delete ${word}`)}" title="Delete">${iconMarkup("trash")}</button>`
+      + `</div>`;
+  }
+
+  function buildEntryMarkup(entry, options = {}) {
     const normalized = normalizeEntry(entry);
-    const chips = [];
     const activeLists = [];
     if (normalized.favorite) activeLists.push("favorite");
     if (normalized.study) activeLists.push("study");
     if (normalized.history) activeLists.push("history");
 
-    if (normalized.pos) {
-      chips.push(`<span class="chip chip-type">${escapeHtml(normalized.pos)}</span>`);
-    }
-
-    if (normalized.favorite) chips.push('<span class="chip chip-list-favorite">Favorite</span>');
-    if (normalized.study) chips.push('<span class="chip chip-list-study">Study</span>');
-    if (normalized.history) chips.push('<span class="chip chip-list-history">History</span>');
-
-    const translationsMarkup = buildMeaningCollapsibleMarkup(normalized, {
-      toggleClass: "meaning-toggle",
-      panelClass: "meaning-expand",
-      rowClass: "meaning-row",
-      labelClass: "meaning-label",
-      valueClass: "meaning-value"
-    });
+    const { type, gender } = describePos(normalized.pos);
+    const chips = [];
+    if (type) chips.push(`<span class="chip chip-type" title="${escapeHtml(normalized.pos)}">${escapeHtml(type)}</span>`);
+    if (gender) chips.push(`<span class="chip chip-gender">${escapeHtml(gender)}</span>`);
 
     const translationLanguages = getMeaningItems(normalized).map((item) => item.lang);
-
-    const audioBtn = buildAudioBtnMarkup(normalized);
-    const visitMeta = buildVisitMeta(normalized);
+    const audioBtn = buildAudioBtnMarkup(normalized, { label: `Play ${normalized.word || "pronunciation"}` });
+    const meta = buildEntryMetaMarkup(normalized);
 
     return `
       <article class="entry" data-id="${escapeHtml(normalized.id)}" data-lists="${escapeHtml(activeLists.join(","))}" data-langs="${escapeHtml(translationLanguages.join(","))}" data-search="${escapeHtml(buildSearchText(normalized))}">
-        <div class="entry-top">
-          <h3>${audioBtn ? "<span class=\"entry-top-word\">" : ""}<a href="${escapeHtml(normalized.url)}" target="_blank" rel="noreferrer">${escapeHtml(normalized.word)}</a>${audioBtn ? "</span>" : ""}${audioBtn}</h3>
-          <span class="timestamp">${escapeHtml(formatWhen(normalized.updatedAt || normalized.lastVisitedAt || normalized.createdAt))}</span>
+        <div class="entry-head">
+          <h2 class="entry-word"><a href="${escapeHtml(normalized.url)}" target="_blank" rel="noreferrer">${escapeHtml(normalized.word)}</a>${audioBtn}</h2>
+          ${chips.length ? `<div class="chips">${chips.join("")}</div>` : ""}
+          ${meta ? `<p class="entry-meta">${meta}</p>` : ""}
         </div>
-        ${chips.length ? `<div class="chips">${chips.join("")}</div>` : ""}
-        ${translationsMarkup}
-        ${visitMeta ? `<p class="visit-meta">${escapeHtml(visitMeta)}</p>` : ""}
-        ${normalized.inflection ? `<p class="detail"><strong>Inflection:</strong> ${escapeHtml(normalized.inflection)}</p>` : ""}
-        ${normalized.example ? `<blockquote>${escapeHtml(normalized.example)}</blockquote>` : ""}
-        ${normalized.note ? `<p class="note"><strong>Note:</strong> ${escapeHtml(normalized.note)}</p>` : ""}
+        <div class="entry-body">
+          ${buildEntryMeaningsMarkup(normalized)}
+          ${normalized.inflection ? `<p class="entry-detail"><strong>Inflection</strong> ${escapeHtml(normalized.inflection)}</p>` : ""}
+          ${normalized.example ? `<blockquote class="entry-block entry-example">${iconMarkup("quote")}<span>${escapeHtml(normalized.example)}</span></blockquote>` : ""}
+          ${normalized.note ? `<div class="entry-block note">${iconMarkup("note")}<p class="note-text"><strong>Note</strong> ${escapeHtml(normalized.note)}</p></div>` : ""}
+        </div>
+        ${buildEntryActionsMarkup(normalized, Boolean(options.live))}
       </article>
     `;
   }
@@ -405,7 +482,8 @@
       if (!toggle) return;
       const isOpen = toggle.getAttribute('aria-expanded') === 'true';
       toggle.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
-      const panel = toggle.nextElementSibling;
+      const panelId = toggle.getAttribute('aria-controls');
+      const panel = panelId ? document.getElementById(panelId) : toggle.nextElementSibling;
       if (panel && panel.classList.contains('meaning-expand')) {
         panel.classList.toggle('is-open', !isOpen);
       }
@@ -418,232 +496,291 @@
   <\/script>`;
   }
 
+  // ── Export document stylesheet ──────────────────────────
+  // The palette is never copied here: it is read from styles/tokens.css as
+  // loaded by the calling page (Vault, popup), or passed in as text, and
+  // inlined so the downloaded file works offline. The day palette applies
+  // with html.light, and also by system preference unless html.dark is set.
+  function readTokenCss(doc = globalThis.document) {
+    for (const sheet of Array.from(doc?.styleSheets || [])) {
+      if (!/\/styles\/tokens\.css(?:[?#]|$)/.test(sheet.href || "")) continue;
+      try {
+        return Array.from(sheet.cssRules || [], (rule) => rule.cssText).join("\n");
+      } catch {
+        return "";
+      }
+    }
+    return "";
+  }
+
+  function buildThemeTokenCss(tokenCss) {
+    const text = String(tokenCss || "").replace(/<\/style/gi, "<\\/style");
+    if (!text.trim()) return "";
+    const light = /html\.light\s*\{([^}]*)\}/.exec(text);
+    return light
+      ? `${text}\n@media (prefers-color-scheme: light) { html:not(.dark) {${light[1]}} }`
+      : text;
+  }
+
+  const EXPORT_CSS = `
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html.theme-switching, html.theme-switching *,
+    html.theme-switching *::before, html.theme-switching *::after { transition: none !important; }
+    html { accent-color: var(--accent); scrollbar-color: var(--line-strong) transparent; }
+    body {
+      background: var(--page); color: var(--text);
+      font-family: var(--sans); font-size: var(--fs-md); line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      padding: var(--s-8) var(--s-6) var(--s-10);
+    }
+    html.embedded body { padding: var(--s-4) var(--s-6) var(--s-10); }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent-h); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    main { max-width: 1120px; margin: 0 auto; }
+    html.embedded main { max-width: none; }
+    .i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+    .i-sm { width: 14px; height: 14px; }
+    .i.is-filled { fill: currentColor; }
+
+    /* Standalone header */
+    .export-header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-6); margin-bottom: var(--s-3); }
+    .export-title { display: flex; align-items: baseline; gap: var(--s-3); flex-wrap: wrap; }
+    .export-title h1 { font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
+    .export-title h1 b { color: var(--accent-lt); font-weight: 800; }
+    .meta { color: var(--muted); font-size: var(--fs-sm); }
+    .search-field { position: relative; flex: 1 1 280px; max-width: 420px; margin-left: auto; color: var(--muted); }
+    .search-field .i { position: absolute; left: var(--s-3); top: 50%; transform: translateY(-50%); pointer-events: none; }
+    .search-input {
+      display: block; width: 100%; height: var(--control);
+      padding: 0 var(--s-3) 0 36px; background: var(--surface);
+      border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+      color: var(--text); font-size: var(--fs-sm);
+      transition: border-color var(--dur-fast) var(--ease);
+    }
+    .search-input::placeholder { color: var(--muted); opacity: 1; }
+    .search-input:hover, .search-input:focus { border-color: var(--accent); }
+    .search-status { margin-bottom: var(--s-3); color: var(--muted); font-size: var(--fs-sm); }
+    .empty { color: var(--muted); font-size: var(--fs-md); padding: var(--s-6) var(--s-5); text-align: center; }
+
+    /* Word list */
+    .entry-list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+    .entry-list:not(:has(.entry:not([hidden]):not(.lv-tag-hidden))) { display: none; }
+    .entry {
+      display: grid; grid-template-columns: 220px minmax(0, 1fr) auto;
+      gap: var(--s-2) var(--s-6); padding: var(--s-4) var(--s-5);
+      border-top: 1px solid var(--line);
+    }
+    .entry-list > .entry:first-child { border-top: 0; }
+    .entry[hidden], .entry.lv-tag-hidden { display: none !important; }
+    .entry-head, .entry-body { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+    .entry-word {
+      display: flex; align-items: center; gap: var(--s-2);
+      font-family: var(--serif); font-weight: 500; font-size: var(--fs-xl); line-height: 1.15;
+      overflow-wrap: anywhere;
+    }
+    .entry-word a { color: var(--text); text-decoration: none; border-radius: var(--r-xs); }
+    .entry-word a:hover { color: var(--accent-lt); text-decoration: underline; text-underline-offset: 3px; }
+    .entry-meta { color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+    .chips { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+    .chip {
+      display: inline-flex; align-items: center; gap: var(--s-1);
+      min-height: 22px; padding: 0 var(--s-2); border-radius: var(--r-full);
+      background: var(--tint-strong); color: var(--text-2);
+      font-size: var(--fs-xs); font-weight: 600; white-space: nowrap;
+    }
+    .chip-list-favorite { background: var(--fav-tint); color: var(--fav); }
+    .chip-list-study { color: var(--accent-lt); }
+
+    /* Translations */
+    .meanings { display: flex; flex-direction: column; gap: 6px; }
+    .meaning-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s-2); color: var(--text); }
+    .meaning-label {
+      flex: none; display: inline-grid; place-items: center;
+      min-width: 28px; height: 20px; padding: 0 6px; border-radius: var(--r-xs);
+      background: var(--tint-strong); color: var(--accent-lt);
+      font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.02em;
+      transform: translateY(-1px);
+    }
+    .meaning-value { min-width: 0; font-size: var(--fs-md); line-height: 1.4; overflow-wrap: anywhere; }
+    .meaning-alt { color: var(--text-2); }
+    .meaning-toggle {
+      display: inline-flex; align-items: center; gap: 2px;
+      min-height: 24px; padding: 0 var(--s-2); margin-left: var(--s-1);
+      border: 0; border-radius: var(--r-sm); background: none;
+      color: var(--accent-lt); font-size: var(--fs-xs); font-weight: 600;
+      transition: background-color var(--dur-fast) var(--ease);
+    }
+    .meaning-toggle:hover { background: var(--tint); }
+    .meaning-toggle-arrow { display: inline-flex; transition: transform var(--dur) var(--ease); }
+    .meaning-toggle[aria-expanded="true"] .meaning-toggle-arrow { transform: rotate(90deg); }
+    .meaning-expand { display: none; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .meaning-expand.is-open { display: flex; }
+    .entry-detail { color: var(--text-2); font-size: var(--fs-sm); }
+    .entry-detail strong { color: var(--text); font-weight: 600; margin-right: var(--s-1); }
+
+    /* Example and note: tinted blocks */
+    .entry-block {
+      display: flex; align-items: flex-start; gap: var(--s-3);
+      padding: var(--s-2) var(--s-3); border-radius: var(--r-md);
+      background: var(--tint); color: var(--text-2); font-size: var(--fs-sm);
+    }
+    .entry-block > .i { margin-top: 2px; color: var(--muted); }
+    .entry-example { font-family: var(--serif); font-style: italic; font-size: var(--fs-md); color: var(--text); }
+    .note-text { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .note-text strong { color: var(--text); font-weight: 600; margin-right: var(--s-1); }
+    .note.is-hidden { display: none; }
+
+    /* Favorite / Study / delete */
+    .entry-actions { display: flex; align-items: flex-start; flex-wrap: wrap; gap: var(--s-2); }
+    .preview-toggle-pill {
+      display: inline-flex; align-items: center; gap: var(--s-1);
+      min-height: var(--control-sm); padding: 0 var(--s-3);
+      border: 1px solid var(--line-strong); border-radius: var(--r-full);
+      background: transparent; color: var(--text-2);
+      font-size: var(--fs-xs); font-weight: 700; line-height: 1;
+      transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+    }
+    .preview-toggle-pill:hover:enabled { border-color: var(--accent); color: var(--text); }
+    .preview-toggle-pill.is-fav { background: var(--fav-tint); border-color: var(--warn-line); color: var(--fav); }
+    .preview-toggle-pill.is-study { background: var(--tint-strong); border-color: var(--accent); color: var(--accent-lt); }
+    .preview-toggle-pill:disabled, .preview-delete-btn:disabled { opacity: 0.6; cursor: wait; }
+    .preview-delete-btn {
+      display: inline-grid; place-items: center;
+      width: 36px; height: 36px; margin-top: -4px;
+      border: 0; border-radius: var(--r-sm); background: transparent; color: var(--muted);
+      transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+    }
+    .preview-delete-btn:hover { background: var(--danger-tint); color: var(--danger); }
+
+    /* Note editor */
+    .note-toggle {
+      display: inline-flex; align-items: center; gap: 6px; flex: none;
+      min-height: var(--control-sm); padding: 0 var(--s-2); margin: -4px -4px -4px 0;
+      border: 0; border-radius: var(--r-sm); background: none;
+      color: var(--accent-lt); font-size: var(--fs-xs); font-weight: 600;
+      transition: background-color var(--dur-fast) var(--ease);
+    }
+    .note-toggle:hover { background: var(--tint-strong); }
+    .preview-note-section > .note-toggle { align-self: flex-start; margin: 0 0 0 calc(-1 * var(--s-2)); }
+    .preview-note-section { display: flex; flex-direction: column; gap: var(--s-1); }
+    .preview-note-section:empty { display: none; }
+    .note-body { display: flex; flex-direction: column; gap: var(--s-1); }
+    .note-body.is-hidden { display: none; }
+    .note-label { font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); }
+    .note-input {
+      display: block; width: 100%; min-height: 72px; padding: var(--s-2) var(--s-3);
+      border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+      background: var(--page); color: var(--text); font-size: var(--fs-sm); line-height: 1.45;
+      resize: vertical; transition: border-color var(--dur-fast) var(--ease);
+    }
+    .note-input::placeholder { color: var(--muted); opacity: 1; }
+    .note-input:hover, .note-input:focus { border-color: var(--accent); }
+    .preview-note-status { font-size: var(--fs-xs); color: var(--muted); }
+    .preview-note-status[data-tone="saving"], .preview-note-status[data-tone="success"] { color: var(--accent-lt); }
+    .preview-note-status[data-tone="error"] { color: var(--danger); }
+
+    /* Tags (scripts/vault-tags.js) */
+    .lv-tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); }
+    .lv-tag {
+      display: inline-flex; align-items: center; gap: 2px; min-height: 24px; padding: 0 2px 0 var(--s-2);
+      border: 1px solid var(--line-strong); border-radius: var(--r-full);
+      color: var(--text-2); font-size: var(--fs-xs); font-weight: 600;
+    }
+    .lv-tag button {
+      display: inline-grid; place-items: center; width: 20px; height: 20px;
+      border: 0; border-radius: var(--r-full); background: transparent; color: var(--muted);
+    }
+    .lv-tag button:hover, .lv-tag button:focus-visible { color: var(--text); background: var(--tint-strong); }
+    .lv-tag-add {
+      display: inline-flex; align-items: center; gap: var(--s-1); min-height: 24px; padding: 0 var(--s-2);
+      border: 1px dashed var(--line-strong); border-radius: var(--r-full); background: transparent;
+      color: var(--text-2); font-size: var(--fs-xs); font-weight: 600;
+    }
+    .lv-tag-add:hover, .lv-tag-add:focus-visible { color: var(--text); border-color: var(--accent); }
+    .lv-tag-input {
+      min-height: 24px; width: 170px; padding: 0 var(--s-2); border-radius: var(--r-full);
+      border: 1px solid var(--accent); background: var(--page); color: var(--text); font-size: var(--fs-xs);
+    }
+    .lv-tag-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); margin-top: var(--s-2); color: var(--muted); font-size: var(--fs-xs); }
+    .lv-tag-filter button {
+      display: inline-flex; align-items: center; min-height: var(--control-sm); padding: 0 var(--s-3);
+      border: 1px solid var(--line-strong); border-radius: var(--r-full);
+      background: transparent; color: var(--text-2); font-size: var(--fs-xs); font-weight: 600;
+      transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+    }
+    .lv-tag-filter button:hover { border-color: var(--accent); color: var(--text); }
+    .lv-tag-filter button[aria-pressed="true"] { border-color: var(--accent); color: var(--text); background: var(--tint); }
+    .lv-tag-filter .lv-save-deck { border-style: dashed; }
+
+    /* Pronunciation */
+    .audio-btn {
+      display: inline-grid; place-items: center; flex: none;
+      width: 32px; height: 32px; padding: 0;
+      border: 0; border-radius: var(--r-full); background: transparent; color: var(--accent-lt);
+      transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+    }
+    .audio-btn:hover { background: var(--tint-strong); }
+    .audio-btn.is-playing { background: var(--tint-strong); color: var(--accent); animation: audio-pulse var(--dur-loop) ease-in-out infinite; }
+    .audio-btn.is-error { background: var(--danger-tint); color: var(--danger); }
+    @keyframes audio-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+    @media (max-width: 720px) {
+      body, html.embedded body { padding: var(--s-4) var(--s-3) var(--s-8); }
+      .entry { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); padding: var(--s-4); }
+      .entry-actions { order: 3; }
+      .search-field { max-width: none; margin-left: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+  `;
+
+  function buildExportStyles(tokenCss) {
+    return `${buildThemeTokenCss(tokenCss)}\n${EXPORT_CSS}`;
+  }
+
+  /**
+   * The Vault document: a standalone, offline HTML file. The Vault page shows
+   * it in an iframe with `live: true` (toggle buttons instead of status chips,
+   * no standalone header: the page toolbar filters it).
+   * @param {object[]} entries
+   * @param {{includeInlineScript?: boolean, live?: boolean, theme?: "light"|"dark", tokenCss?: string}} [options]
+   */
   function buildExportHtml(entries, options = {}) {
-    const { includeInlineScript = true } = options;
+    const { includeInlineScript = true, live = false, theme = "" } = options;
+    const tokenCss = options.tokenCss ?? readTokenCss();
     const exportedAt = formatWhen(new Date().toISOString());
+    const count = `${entries.length} saved word${entries.length === 1 ? "" : "s"}`;
+    const rootClass = [live ? "embedded" : "", theme === "light" ? "light" : theme === "dark" ? "dark" : ""].filter(Boolean).join(" ");
+    const header = live ? "" : `
+    <header class="export-header">
+      <div class="export-title">
+        <h1><b>LOD</b>Vault</h1>
+        <p class="meta">Exported ${escapeHtml(exportedAt)} &middot; ${count}</p>
+      </div>
+      <label class="search-field">${iconMarkup("search")}<span class="sr-only" hidden>Search</span>
+        <input id="search-input" class="search-input" type="search" aria-label="Search saved words" placeholder="Search words, type, translation, note&hellip;" autocomplete="off">
+      </label>
+    </header>
+    <p id="search-status" class="search-status" aria-live="polite">${count}</p>`;
 
     return `<!doctype html>
-<html lang="en">
+<html lang="en"${rootClass ? ` class="${rootClass}"` : ""}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
   <title>LODVault Export</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg:      #0b1520;
-      --surface: #111d2e;
-      --raised:  #192d44;
-      --line:    rgba(168,218,220,0.09);
-      --line-strong: rgba(168,218,220,0.18);
-      --text:    #e4eef4;
-      --text-2:  #b8cedb;
-      --muted:   #96afc1;
-      --teal:    #39a7c4;
-      --teal-h:  #4fb9d4;
-      --teal-lt: #a8dadc;
-      --blue:    #457b9d;
-      --warn:    #e2c367;
-      --serif:   Georgia, "Times New Roman", serif;
-    }
-    html.light {
-      color-scheme: light;
-      --bg:      #f1f5f8;
-      --surface: #ffffff;
-      --raised:  #e8eef4;
-      --line:    rgba(18,48,74,0.14);
-      --line-strong: rgba(18,48,74,0.22);
-      --text:    #13222e;
-      --text-2:  #43586a;
-      --muted:   #526a7c;
-      --teal:    #147f9c;
-      --teal-h:  #0f6f8a;
-      --teal-lt: #0e7490;
-      --blue:    #457b9d;
-      --warn:    #b98a1f;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html.theme-switching,
-    html.theme-switching *,
-    html.theme-switching *::before,
-    html.theme-switching *::after { transition: none !important; }
-    body {
-      background: var(--bg); color: var(--text);
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      line-height: 1.55; padding: 40px 24px 64px;
-      transition: background 0.18s ease, color 0.18s ease;
-    }
-    main { max-width: 820px; margin: 0 auto; }
-    .page-header { margin-bottom: 28px; }
-    h1 {
-      font-family: var(--serif);
-      font-weight: 500; font-size: 2.2rem; letter-spacing: -0.02em;
-      color: var(--text); margin-bottom: 4px;
-    }
-    .meta { color: var(--muted); font-size: 13px; }
-    .search-input {
-      display: block; width: 100%; margin-top: 16px;
-      padding: 10px 14px; background: var(--surface);
-      border: 1px solid var(--line-strong); border-radius: 8px;
-      color: var(--text); font: inherit; font-size: 14px;
-    }
-    .search-input::placeholder { color: var(--muted); }
-    .search-input:focus { outline: none; border-color: var(--teal); }
-    .search-status { margin-top: 8px; color: var(--muted); font-size: 12.5px; }
-    .section-label {
-      font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em;
-      text-transform: uppercase; color: var(--teal); margin: 26px 0 10px;
-    }
-    .entry {
-      padding: 18px 4px;
-      border-bottom: 1px solid var(--line);
-    }
-    .entry:first-of-type { border-top: 1px solid var(--line); }
-    .entry[hidden] { display: none; }
-    .entry:hover { background: rgba(57,167,196,0.04); }
-    .entry-top {
-      display: flex; justify-content: space-between;
-      align-items: flex-start; gap: 12px; flex-wrap: wrap;
-    }
-    .entry-top h3 {
-      font-family: var(--serif);
-      font-weight: 500; font-size: 1.5rem; color: var(--text);
-      display: flex; align-items: center; gap: 8px;
-    }
-    .entry-top a { color: var(--teal-lt); text-decoration: none; }
-    .entry-top a:hover { text-decoration: underline; }
-    .entry-top .entry-top-word { display: inline-flex; align-items: center; gap: 8px; }
-    .timestamp { color: var(--muted); font-size: 11.5px; white-space: nowrap; flex-shrink: 0; }
-    .chips { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 9px; }
-    .chip {
-      padding: 2px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
-      background: rgba(57,167,196,0.08); color: var(--teal-lt); border: 1px solid rgba(57,167,196,0.2);
-      letter-spacing: 0.03em;
-    }
-    .chip-type         { background: rgba(94,196,138,0.08); color: var(--ok, #7dd4a8); border-color: rgba(94,196,138,0.2); }
-    .chip-list-favorite{ background: rgba(226,195,103,0.08); color: var(--warn); border-color: rgba(226,195,103,0.22); }
-    .chip-list-study   { background: rgba(57,167,196,0.08); color: var(--teal-lt); border-color: rgba(57,167,196,0.2); }
-    .chip-list-history { background: rgba(121,134,203,0.08); color: #9ba8d8; border-color: rgba(121,134,203,0.2); }
-    .meaning-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 10px;
-      padding: 0;
-      font-size: 12.5px;
-      font-weight: 600;
-      font-family: inherit;
-      background: none;
-      border: 0;
-      color: var(--text-2);
-      cursor: pointer;
-      transition: color 0.15s;
-    }
-    .meaning-toggle:hover { color: var(--teal-lt); }
-    .meaning-toggle-arrow {
-      font-size: 9px;
-      color: var(--muted);
-      transition: transform 0.2s;
-    }
-    .meaning-toggle[aria-expanded="true"] .meaning-toggle-arrow { transform: rotate(90deg); }
-    .meaning-toggle-text {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      max-width: 240px;
-    }
-    .meaning-toggle-count {
-      font-size: 10px;
-      color: var(--muted);
-      margin-left: 2px;
-    }
-    .meaning-expand {
-      display: none;
-      margin-top: 8px;
-      padding: 8px 12px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-    }
-    .meaning-expand.is-open { display: block; }
-    .meaning-row {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      padding: 3px 0;
-    }
-    .meaning-row + .meaning-row { border-top: 1px solid var(--line); padding-top: 5px; }
-    .meaning-label {
-      flex-shrink: 0;
-      min-width: 26px;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      text-align: left;
-      line-height: 1.35;
-      color: var(--teal-lt);
-    }
-    .meaning-label[data-lang="en"] { color: #7dd4a8; }
-    .meaning-label[data-lang="fr"] { color: #f2a3aa; }
-    .meaning-label[data-lang="de"] { color: #f0d56e; }
-    .meaning-label[data-lang="pt"] { color: #c4a8f0; }
-    .meaning-label[data-lang="nl"] { color: #f0a86e; }
-    .meaning-value {
-      font-size: 13px;
-      color: var(--text-2);
-      line-height: 1.4;
-      min-width: 0;
-    }
-    .visit-meta, .detail { margin-top: 7px; color: var(--muted); font-size: 12.5px; }
-    blockquote {
-      margin-top: 10px; padding: 10px 14px;
-      border-left: 2px solid var(--teal); background: rgba(57,167,196,0.05);
-      border-radius: 6px; color: var(--text-2); font-size: 13.5px;
-      font-family: var(--serif); font-style: italic;
-    }
-    .note {
-      margin-top: 10px; padding: 10px 14px;
-      border-left: 2px solid var(--blue); background: rgba(69,123,157,0.08);
-      border-radius: 6px; font-size: 13.5px; color: var(--text-2);
-    }
-    .empty { color: var(--muted); font-size: 13.5px; padding: 16px 0; }
-    .audio-btn {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 26px; height: 26px; padding: 0;
-      border: 1px solid var(--line-strong); border-radius: 50%;
-      background: var(--surface); color: var(--muted); cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
-      flex-shrink: 0; line-height: 1;
-    }
-    .audio-btn:hover {
-      background: rgba(57,167,196,0.12); border-color: rgba(57,167,196,0.35); color: var(--teal-lt); transform: scale(1.08);
-    }
-    .audio-btn:active { transform: scale(0.95); }
-    .audio-btn svg { width: 14px; height: 14px; }
-    .audio-btn.is-playing {
-      background: rgba(57,167,196,0.15); border-color: rgba(57,167,196,0.45); color: var(--teal);
-      animation: audio-pulse 1s ease-in-out infinite;
-    }
-    .audio-btn.is-error { background: rgba(230,96,106,0.08); border-color: rgba(230,96,106,0.3); color: var(--danger, #e6606a); }
-    @keyframes audio-pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
-    #search-empty[hidden] { display: none; }
-    @media (max-width: 640px) { body { padding: 24px 14px 44px; } }
-  </style>
+  <style>${buildExportStyles(tokenCss)}</style>
 </head>
 <body>
-  <main>
-    <div class="page-header">
-      <h1>LODVault</h1>
-      <p class="meta">Exported ${escapeHtml(exportedAt)} &middot; ${entries.length} saved word${entries.length === 1 ? "" : "s"}</p>
-      <input id="search-input" class="search-input" type="search" placeholder="Search words, type, translation, note&hellip;" autocomplete="off">
-      <p id="search-status" class="search-status">${entries.length} saved word${entries.length === 1 ? "" : "s"}</p>
-    </div>
-
-    <p id="search-empty" class="empty" hidden>No words match your search.</p>
-
-    <p class="section-label">Saved words (${entries.length})</p>
-    ${entries.length ? entries.map((entry) => buildEntryMarkup(entry)).join("") : '<p class="empty">No saved words yet.</p>'}
+  <main>${header}
+    <p id="search-empty" class="empty" hidden>No words match your ${live ? "filters" : "search"}.</p>
+    ${entries.length
+      ? `<div class="entry-list">${entries.map((entry) => buildEntryMarkup(entry, { live })).join("")}</div>`
+      : '<p class="empty">No saved words yet.</p>'}
   </main>
   ${includeInlineScript ? buildExportSearchScriptTag() : ""}
 </body>
@@ -714,7 +851,8 @@
     createAudioController,
     playLodAudio,
     buildAudioBtnMarkup,
-    getAudioBtnCss,
+    iconMarkup,
+    describePos,
     buildExportHtml,
     buildAnkiExport,
     downloadTextFile

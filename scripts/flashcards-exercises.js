@@ -122,14 +122,46 @@
   }
 
   function audioButton(doc, url, label, playAudio) {
-    const node = button(doc, "ex-audio", "▶", () => playAudio?.(url));
+    const node = button(doc, "ex-audio", "", () => playAudio?.(url));
+    const glyph = globalThis.LodIcons?.icon("play", { size: "sm", filled: true });
+    if (glyph) node.append(glyph);
+    else node.textContent = "▶";
     node.setAttribute("aria-label", label);
     node.title = label;
     return node;
   }
 
+  // One choice component for gender, auxiliary and meaning choices (and the
+  // page's multiple choice): a key badge, the text, and after the answer a
+  // "Correct" or "Your pick" label with its icon.
+  function choiceButton(doc, className, key, text, onClick) {
+    const node = button(doc, `choice ex-choice ${className}`.trim(), "", onClick);
+    const badge = el(doc, "kbd", "ex-key kbd choice-key", key);
+    badge.setAttribute("aria-hidden", "true");
+    node.append(badge, el(doc, "span", "ex-choice-text", text));
+    return node;
+  }
+
+  function markChoice(doc, node, right, pickedWrong) {
+    node.disabled = true;
+    node.classList.toggle("is-right", right);
+    node.classList.toggle("is-picked-wrong", pickedWrong);
+    node.querySelector(".choice-state")?.remove();
+    if (!right && !pickedWrong) return;
+    const label = el(doc, "span", "choice-state");
+    const icon = globalThis.LodIcons?.icon(right ? "check" : "x", { size: "sm" });
+    if (icon) label.append(icon);
+    label.append(right ? "Correct" : "Your pick");
+    node.append(label);
+  }
+
   function verdictChip(doc, kind, text) {
-    return el(doc, "span", `answer-verdict ${kind}`, text);
+    const chip = el(doc, "span", `answer-verdict ${kind}`);
+    const name = kind === "is-correct" ? "check" : kind === "is-wrong" ? "x" : "";
+    const icon = name ? globalThis.LodIcons?.icon(name, { size: "sm" }) : null;
+    if (icon) chip.append(icon);
+    chip.append(text);
+    return chip;
   }
 
   // Shared feedback block with Continue (or the typo question).
@@ -161,7 +193,11 @@
         button(doc, "btn-ghost ex-wrong", "It was wrong", () => finish(GRADE.AGAIN, { typo: "wrong" }))
       );
     } else {
-      actions.append(button(doc, "btn-primary ex-continue", "Continue", () => finish(result.grade)));
+      const next = button(doc, "btn-primary ex-continue", "Continue", () => finish(result.grade));
+      const enter = el(doc, "kbd", "kbd", "Enter");
+      enter.setAttribute("aria-hidden", "true");
+      next.append(" ", enter);
+      actions.append(next);
     }
     if (result.verdict !== "typo") {
       actions.append(result.correct
@@ -188,7 +224,7 @@
     input.setAttribute("aria-label", label);
     if (width) {
       input.classList.add("ex-gap");
-      input.style.width = `calc(${Math.max(4, width + 1)}ch + 22px)`;
+      input.style.width = `calc(${Math.max(4, width + 1)}ch + 2 * var(--s-3) + 2px)`; // text + padding + borders
     }
     return input;
   }
@@ -243,9 +279,9 @@
     choices.setAttribute("aria-label", "Gender");
     const state = {};
     for (const [gender, letter, digit] of GENDER_KEYS) {
-      const choice = button(doc, "ex-choice", "", () => answer(gender));
+      const choice = choiceButton(doc, "ex-gender-choice", letter.toUpperCase(), DEMONSTRATIVE[gender], () => answer(gender));
       choice.dataset.gender = gender;
-      choice.append(el(doc, "span", "ex-choice-text", DEMONSTRATIVE[gender]), el(doc, "kbd", "ex-key", `${letter.toUpperCase()} / ${digit}`));
+      choice.title = `${letter.toUpperCase()} or ${digit}`;
       choice.setAttribute("aria-label", `${DEMONSTRATIVE[gender]} (${GENDER_LABEL[gender]})`);
       choices.append(choice);
     }
@@ -255,9 +291,7 @@
       if (state.feedback || state.destroyed) return;
       const correct = gender === lexicon.gender;
       for (const choice of choices.querySelectorAll(".ex-choice")) {
-        choice.disabled = true;
-        choice.classList.toggle("is-right", choice.dataset.gender === lexicon.gender);
-        choice.classList.toggle("is-picked-wrong", !correct && choice.dataset.gender === gender);
+        markChoice(doc, choice, choice.dataset.gender === lexicon.gender, !correct && choice.dataset.gender === gender);
       }
       const result = { correct, grade: correct ? GRADE.GOOD : GRADE.AGAIN, verdict: correct ? "exact" : "wrong" };
       state.feedback = feedback(doc, root, result, {
@@ -295,6 +329,9 @@
     }
     const submit = el(doc, "button", "btn-primary ex-submit", submitLabel);
     submit.type = "submit";
+    const enter = el(doc, "kbd", "kbd", "Enter");
+    enter.setAttribute("aria-hidden", "true");
+    submit.append(" ", enter);
     if (row.children.length) form.append(row);
     form.append(keys, submit);
     root.append(form);
@@ -364,13 +401,14 @@
     auxGroup.setAttribute("role", "radiogroup");
     auxGroup.setAttribute("aria-label", "Auxiliary");
     let aux = "";
-    for (const [infinitive, form] of Object.entries(AUX_P3)) {
-      const choice = button(doc, "ex-choice ex-aux-choice", form, () => choose(infinitive));
+    Object.entries(AUX_P3).forEach(([infinitive, form], index) => {
+      const choice = choiceButton(doc, "ex-aux-choice", String(index + 1), form, () => choose(infinitive));
       choice.dataset.aux = infinitive;
       choice.setAttribute("role", "radio");
       choice.setAttribute("aria-checked", "false");
+      choice.setAttribute("aria-label", form);
       auxGroup.append(choice);
-    }
+    });
     const input = typedInput(doc, `Past participle of ${lexicon.lemma}`);
     prompt.append("hien ", auxGroup, " ", input);
     root.append(prompt);
@@ -396,9 +434,7 @@
         const participle = grader().grade(input.value, verb.pp, { aliases: Boolean(ctx.aliases) });
         const auxRight = aux === verb.aux;
         for (const choice of auxGroup.querySelectorAll(".ex-aux-choice")) {
-          choice.disabled = true;
-          choice.classList.toggle("is-right", choice.dataset.aux === verb.aux);
-          choice.classList.toggle("is-picked-wrong", !auxRight && choice.dataset.aux === aux);
+          markChoice(doc, choice, choice.dataset.aux === verb.aux, !auxRight && choice.dataset.aux === aux);
         }
         let result;
         if (auxRight && (participle.correct || participle.verdict === "typo")) {
@@ -528,9 +564,8 @@
     list.setAttribute("aria-label", "Meanings");
     const state = {};
     options.forEach((sense, index) => {
-      const choice = button(doc, "ex-choice ex-option", "", () => answer(sense));
+      const choice = choiceButton(doc, "ex-option", String(index + 1), senseText(sense, ctx.language), () => answer(sense));
       choice.dataset.sense = String(sense.n);
-      choice.append(el(doc, "kbd", "ex-key", String(index + 1)), el(doc, "span", "ex-choice-text", senseText(sense, ctx.language)));
       list.append(choice);
     });
     root.append(list);
@@ -539,9 +574,7 @@
       if (state.feedback || state.destroyed) return;
       const correct = sense === target;
       for (const choice of list.querySelectorAll(".ex-option")) {
-        choice.disabled = true;
-        choice.classList.toggle("is-right", choice.dataset.sense === String(target.n));
-        choice.classList.toggle("is-picked-wrong", !correct && choice.dataset.sense === String(sense.n));
+        markChoice(doc, choice, choice.dataset.sense === String(target.n), !correct && choice.dataset.sense === String(sense.n));
       }
       const result = { correct, grade: correct ? GRADE.GOOD : GRADE.AGAIN, verdict: correct ? "exact" : "wrong" };
       state.feedback = feedback(doc, root, result, {
@@ -693,7 +726,11 @@
     dialog.setAttribute("aria-labelledby", "leech-title");
     const title = el(doc, "h3", "leech-title");
     title.id = "leech-title";
-    title.append(el(doc, "span", "leech-flag", "⚑"), ` ${lexicon?.lemma || entry?.word || ""} keeps slipping`);
+    const flag = el(doc, "span", "leech-flag");
+    const flagIcon = globalThis.LodIcons?.icon("flag", { size: "sm" });
+    if (flagIcon) flag.append(flagIcon);
+    else flag.textContent = "⚑";
+    title.append(flag, ` ${lexicon?.lemma || entry?.word || ""} keeps slipping`);
     dialog.append(title);
     dialog.append(el(doc, "p", "leech-copy", `Missed in ${lapses} reviews. Add a memory aid, choose fewer meanings or pause this word.`));
 
@@ -769,12 +806,10 @@
   globalThis.LodVaultExercises = {
     GRADE,
     DEMONSTRATIVE,
-    keepsFinalN,
     articles,
     articleLine,
     senseText,
     clozeCandidates,
-    exampleNode,
     buildMeaningCard,
     renderLeechPanel,
     render,

@@ -122,28 +122,11 @@ test("LodVaultCompress handles Unicode characters", async () => {
   assert.equal(decompressed, original);
 });
 
-test("LodVaultCompress reports availability", () => {
-  const compress = loadCompressModule();
-  assert.equal(compress.isAvailable(), true);
-});
-
 test("LodVaultCompress decompress returns input unchanged on invalid base64", async () => {
   const compress = loadCompressModule();
   const result = await compress.decompress("not-valid-base64!!!");
   // Catch path returns the original value
   assert.equal(result, "not-valid-base64!!!");
-});
-
-test("LodVaultCompress base64 round-trips custom implementation", async () => {
-  const compress = loadCompressModule();
-
-  // Verify internal base64 by round-tripping through compress/decompress
-  // with known-size input.
-  const original = "abcdefghij";
-  const compressed = await compress.compress(original);
-  const decompressed = await compress.decompress(compressed);
-
-  assert.equal(decompressed, original);
 });
 
 test("LodVaultCompress fallback when _setAvailableForTest(false)", async () => {

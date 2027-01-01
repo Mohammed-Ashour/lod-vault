@@ -346,7 +346,11 @@ test("the popup Today card shows the synced streak", async () => {
       }
     }
   });
-  assert.equal(dom.window.document.getElementById("study-activity").textContent, "42-day streak · 1 reviewed today");
+  const activityEl = dom.window.document.getElementById("study-activity");
+  const chips = activityEl.querySelectorAll(".chip");
+  assert.equal(chips.length, 2);
+  assert.equal(chips[0].textContent, "42-day streak");
+  assert.equal(chips[1].textContent, "1 reviewed today");
   assert.ok(requested.length >= 1 && requested[0].meta.W1, "streak uses this device's log too");
 });
 

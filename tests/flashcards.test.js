@@ -78,6 +78,28 @@ test("reverse direction shows translation on the front", async () => {
   assert.match(dom.window.document.getElementById("card-type").textContent, /Recall the Luxembourgish word/);
 });
 
+test("controls use SVG icons instead of glyphs and keep their names in words", async () => {
+  const { dom } = await loadFlashcardsScript({
+    entries: [makeEntry({ translations: { en: "house" } })]
+  });
+  const doc = dom.window.document;
+  const toggle = doc.getElementById("direction-toggle");
+
+  assert.ok(doc.querySelector("#session-trigger svg.i-chevron-down"));
+  assert.ok(doc.querySelector("#prev-card svg.i-arrow-left"));
+  assert.ok(doc.querySelector("#next-card svg.i-arrow-right"));
+  assert.ok(doc.querySelector("#card-audio svg.i-audio"));
+  assert.ok(doc.querySelector(".card-open-link svg.i-external-link"));
+  assert.ok(toggle.querySelector("svg.i-arrow-right"));
+  assert.equal(toggle.getAttribute("aria-label"), "Lux to EN");
+  assert.doesNotMatch(doc.querySelector(".appbar").textContent + doc.querySelector(".actions").textContent, /[▾←→↗▶☀☾]/);
+
+  toggle.click();
+  assert.equal(toggle.getAttribute("aria-label"), "EN to Lux");
+  assert.equal(toggle.textContent, "ENLux");
+  assert.ok(toggle.querySelector("svg.i-arrow-right"));
+});
+
 test("session mode shows bounded deck and summary after ratings", async () => {
   const entries = Array.from({ length: 12 }, (_, i) =>
     makeEntry({ id: `WORD${i}`, word: `Word${i}` })
@@ -299,12 +321,63 @@ test("multiple choice mode maps correct answers to Good and wrong answers to Har
   await new Promise((resolve) => dom.window.setTimeout(resolve, 900));
   assert.deepEqual(reviews, [{ entryId: "A1", rating: 3 }]);
 
-  options().find((button) => button.dataset.correct === "0").click();
+  // A wrong pick stays on screen long enough to read the answer, so nothing
+  // is recorded yet; Space moves on straight away.
+  const wrong = options().find((button) => button.dataset.correct === "0");
+  wrong.click();
+  assert.ok(wrong.classList.contains("is-wrong"));
+  assert.match(wrong.querySelector(".choice-state")?.textContent || "", /Your pick/);
+  assert.match(dom.window.document.querySelector(".mc-status")?.textContent || "", /Not quite/);
   await new Promise((resolve) => dom.window.setTimeout(resolve, 900));
+  assert.deepEqual(reviews, [{ entryId: "A1", rating: 3 }]);
+  dom.window.document.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: " " }));
+  await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
   assert.deepEqual(reviews, [
     { entryId: "A1", rating: 3 },
     { entryId: "A2", rating: 1 }
   ]);
+});
+
+test("multiple choice wrong answer auto-advances after the read delay without a keypress", async () => {
+  const reviews = [];
+  const { dom } = await loadFlashcardsScript({
+    entries: [
+      makeEntry({ id: "A1", word: "Haus", translations: { en: "house" } }),
+      makeEntry({ id: "A2", word: "Waasser", translations: { en: "water" } }),
+      makeEntry({ id: "A3", word: "Bam", translations: { en: "tree" } }),
+      makeEntry({ id: "A4", word: "Sonn", translations: { en: "sun" } })
+    ],
+    storeOverrides: {
+      async recordFlashcardReview(entryId, rating) {
+        reviews.push({ entryId, rating });
+      }
+    }
+  });
+
+  const modeSelect = dom.window.document.getElementById("mode-select");
+  modeSelect.value = "mc";
+  modeSelect.dispatchEvent(new dom.window.Event("change"));
+  await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
+
+  const options = () => [...dom.window.document.querySelectorAll("#mc-options button")];
+
+  // Click a wrong answer and let the 1800ms timer fire on its own.
+  const wrong = options().find((button) => button.dataset.correct === "0");
+  wrong.click();
+  assert.ok(wrong.classList.contains("is-wrong"));
+
+  // At 900ms nothing is recorded yet (same as the Space test above).
+  await new Promise((resolve) => dom.window.setTimeout(resolve, 900));
+  assert.deepEqual(reviews, []);
+
+  // Wait past the full 1800ms wrong-answer delay. The timer alone must
+  // record the rating and advance — no keypress involved.
+  await new Promise((resolve) => dom.window.setTimeout(resolve, 1200));
+  assert.deepEqual(reviews, [{ entryId: "A1", rating: 1 }]);
+
+  // The next card is shown and unlocked for a fresh pick.
+  assert.equal(dom.window.document.getElementById("card-word").textContent, "Waasser");
+  assert.ok(options().every((button) => !button.disabled));
 });
 
 test("multiple choice drops a pick when the card changes before the delay elapses", async () => {
@@ -335,6 +408,49 @@ test("multiple choice drops a pick when the card changes before the delay elapse
   await new Promise((resolve) => dom.window.setTimeout(resolve, 900));
 
   assert.deepEqual(reviews, []);
+});
+
+test("ending the session during MC feedback cancels the pending advance so no review is saved after the end", async () => {
+  const reviews = [];
+  const { dom } = await loadFlashcardsScript({
+    entries: [
+      makeEntry({ id: "A1", word: "Haus", translations: { en: "house" } }),
+      makeEntry({ id: "A2", word: "Waasser", translations: { en: "water" } }),
+      makeEntry({ id: "A3", word: "Bam", translations: { en: "tree" } }),
+      makeEntry({ id: "A4", word: "Sonn", translations: { en: "sun" } })
+    ],
+    storeOverrides: {
+      async recordFlashcardReview(entryId, rating) {
+        reviews.push({ entryId, rating });
+      }
+    }
+  });
+
+  const doc = dom.window.document;
+  const modeSelect = doc.getElementById("mode-select");
+  modeSelect.value = "mc";
+  modeSelect.dispatchEvent(new dom.window.Event("change"));
+  await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
+
+  // Pick a wrong answer: the 1800ms auto-advance timer starts.
+  const wrong = [...doc.querySelectorAll("#mc-options button")].find((button) => button.dataset.correct === "0");
+  wrong.click();
+  assert.ok(wrong.classList.contains("is-wrong"));
+
+  // End the session during the feedback window, before the timer fires.
+  doc.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape" }));
+  await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
+
+  // The summary is open and the session is no longer active.
+  assert.equal(doc.getElementById("summary-overlay").classList.contains("is-hidden"), false);
+
+  // Let the original 1800ms timer would-have-fired window pass. The pending
+  // advance was cancelled, so no review may be recorded after the session ended.
+  await new Promise((resolve) => dom.window.setTimeout(resolve, 2000));
+  assert.deepEqual(reviews, []);
+
+  // The summary still reflects zero rated cards.
+  assert.equal(doc.getElementById("summary-total").textContent, "0");
 });
 
 const wait = (dom, ms = 0) => new Promise((resolve) => dom.window.setTimeout(resolve, ms));
@@ -439,9 +555,13 @@ test("a retried multiple-choice card gets fresh options when it follows itself",
   await wait(dom);
 
   doc.querySelector('#mc-options [data-correct="0"]').click();
-  await wait(dom, 800);
+  // A wrong pick waits to be read; Space moves on straight away.
+  doc.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: " " }));
+  await wait(dom);
 
   assert.deepEqual(reviews, [{ entryId: "A", rating: 1 }]);
+  // The retried card follows itself, with fresh options that are not disabled.
+  assert.equal(doc.getElementById("card-word").textContent, "Eent");
   const options = [...doc.querySelectorAll("#mc-options button")];
   assert.ok(options.length > 1);
   assert.ok(options.every((option) => !option.disabled));
@@ -527,13 +647,37 @@ test("the flashcard page lists the keyboard shortcuts for the current mode", asy
   });
   const doc = dom.window.document;
   const hint = doc.getElementById("shortcut-hint");
-  assert.equal(hint.textContent, "Space reveal · ← → navigate · 1 Again · 2 Good · 3 Easy · R flip direction");
+  const hintGroups = () => [...hint.querySelectorAll(".shortcut")].map((group) => ({
+    keys: [...group.querySelectorAll("kbd")].map((kbd) => kbd.textContent.replace(/\s+/g, " ").trim()),
+    label: group.querySelector(".shortcut-label")?.textContent
+  }));
+  // Before the reveal there are no grade keys yet: Space reveals, the arrows
+  // navigate and R flips direction.
+  assert.deepEqual(hintGroups(), [
+    { keys: ["Space"], label: "reveal" },
+    { keys: ["Left arrow", "Right arrow"], label: "navigate" },
+    { keys: ["R"], label: "flip direction" }
+  ]);
+
+  // Once revealed, the grade keys appear and Space hides the answer.
+  doc.getElementById("flip-card").click();
+  await wait(dom);
+  assert.deepEqual(hintGroups(), [
+    { keys: ["1", "2", "3"], label: "Again · Good · Easy" },
+    { keys: ["Space"], label: "hide" },
+    { keys: ["Left arrow", "Right arrow"], label: "navigate" },
+    { keys: ["R"], label: "flip direction" }
+  ]);
 
   const modeSelect = doc.getElementById("mode-select");
   modeSelect.value = "mc";
   modeSelect.dispatchEvent(new dom.window.Event("change"));
   await wait(dom);
-  assert.equal(hint.textContent, "1–4 choose · ← → navigate · R flip direction");
+  assert.deepEqual(hintGroups(), [
+    { keys: ["1", "2", "3", "4"], label: "choose" },
+    { keys: ["Left arrow", "Right arrow"], label: "navigate" },
+    { keys: ["R"], label: "flip direction" }
+  ]);
 });
 
 test("Prev and Next move through the unrated cards of a session", async () => {
@@ -749,8 +893,13 @@ test("the rating bar shows Again / Good / Easy with their next intervals, and Ha
   const doc = dom.window.document;
   doc.getElementById("flip-card").click();
   await wait(dom);
-  const labels = () => [...doc.querySelectorAll("#rating-bar button")].map((button) => button.textContent.replace(/\s+/g, " ").trim());
-  assert.deepEqual(labels(), ["Again1 · <10m", "Good2 · <10m", "Easy3 · 16d"]);
+  const buttons = () => [...doc.querySelectorAll("#rating-bar button")];
+  const names = () => buttons().map((button) => button.querySelector(".rating-name")?.textContent);
+  const intervals = () => buttons().map((button) => button.querySelector(".rating-interval")?.textContent || "");
+  const keys = () => buttons().map((button) => button.querySelector("kbd")?.textContent);
+  assert.deepEqual(names(), ["Again", "Good", "Easy"]);
+  assert.deepEqual(intervals(), ["<10m", "<10m", "16d"]);
+  assert.deepEqual(keys(), ["1", "2", "3"]);
 
   doc.getElementById("flashcard").dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "2", bubbles: true }));
   await wait(dom);
@@ -763,7 +912,7 @@ test("the rating bar shows Again / Good / Easy with their next intervals, and Ha
   await wait(dom);
   doc.getElementById("flip-card").click();
   await wait(dom);
-  assert.deepEqual(labels().map((label) => label.split(/\d/)[0]), ["Again", "Hard", "Good", "Easy"]);
+  assert.deepEqual(names(), ["Again", "Hard", "Good", "Easy"]);
   doc.getElementById("flashcard").dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "2", bubbles: true }));
   await wait(dom);
   assert.equal(recorded[1][1], 2);
@@ -791,7 +940,10 @@ test("practice decks log practice reviews and show no intervals for words that a
   await wait(dom);
   doc.getElementById("flip-card").click();
   await wait(dom);
-  assert.deepEqual([...doc.querySelectorAll("#rating-bar small")].map((small) => small.textContent), ["1", "2", "3"]);
+  const buttons = [...doc.querySelectorAll("#rating-bar button")];
+  assert.deepEqual(buttons.map((button) => button.querySelector("kbd")?.textContent), ["1", "2", "3"]);
+  // No intervals: a practice review of a word that isn't due keeps its schedule.
+  assert.deepEqual(buttons.map((button) => button.querySelector(".rating-interval")?.textContent || ""), ["", "", ""]);
   doc.querySelector('[data-grade="1"]').click();
   await wait(dom);
   assert.equal(recorded[0][3].kind, "p");

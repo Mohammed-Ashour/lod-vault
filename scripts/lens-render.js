@@ -1,11 +1,8 @@
 (() => {
-  function escapeHtml(value) {
-    return String(value ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/\"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+  const { escapeHtml } = LodVaultStore;
+
+  function icon(name, opts) {
+    return globalThis.LodVaultInpageUi?.iconMarkup(name, opts) || "";
   }
 
   function getPrimaryTranslation(entry) {
@@ -107,14 +104,14 @@
           ${exampleHtml}
           <div class="lodvault-lens-actions">
             <button type="button" class="lodvault-lens-sentence-save toggle-pill toggle-fav${wordResult._savedEntry?.favorite ? " is-active" : ""}" data-list="favorite" data-word-idx="${wordIdx}" data-entry-id="${escapeHtml(wordResult.entry.id || "")}" aria-pressed="${wordResult._savedEntry?.favorite ? "true" : "false"}">
-              <span class="toggle-pill-icon">${wordResult._savedEntry?.favorite ? "★" : "☆"}</span>
-              <span class="toggle-pill-label">Fav</span>
+              <span class="toggle-pill-icon" aria-hidden="true">${icon("star", { filled: Boolean(wordResult._savedEntry?.favorite) })}</span>
+              <span class="toggle-pill-label">Favorite</span>
             </button>
             <button type="button" class="lodvault-lens-sentence-save toggle-pill toggle-study${wordResult._savedEntry?.study ? " is-active" : ""}" data-list="study" data-word-idx="${wordIdx}" data-entry-id="${escapeHtml(wordResult.entry.id || "")}" aria-pressed="${wordResult._savedEntry?.study ? "true" : "false"}">
-              <span class="toggle-pill-icon">${wordResult._savedEntry?.study ? "✓" : "○"}</span>
+              <span class="toggle-pill-icon" aria-hidden="true">${icon(wordResult._savedEntry?.study ? "check" : "plus")}</span>
               <span class="toggle-pill-label">Study</span>
             </button>
-            <a class="lodvault-lens-open" href="${escapeHtml(wordResult.entry.url || "https://lod.lu")}" target="_blank" rel="noreferrer">Open on LOD <span aria-hidden="true">↗</span></a>
+            <a class="lodvault-lens-open" href="${escapeHtml(wordResult.entry.url || "https://lod.lu")}" target="_blank" rel="noreferrer">Open on LOD ${icon("external-link")}</a>
           </div>`;
       } else if (wordResult.status === "ambiguous" && wordResult.candidates?.length) {
         const candidateListHtml = wordResult.candidates.slice(0, 5).map((candidate) => `
@@ -152,13 +149,13 @@
 
       accordionHtml += `
         <div class="lodvault-lens-accordion-item${isExpanded ? " lodvault-lens-accordion-open" : ""}" data-word-idx="${wordIdx}">
-          <div class="lodvault-lens-accordion-header">
-            <span class="lodvault-lens-ai-status lodvault-lens-ai-${escapeHtml(statusClass)}"></span>
+          <button type="button" class="lodvault-lens-accordion-header" aria-expanded="${isExpanded ? "true" : "false"}">
+            <span class="lodvault-lens-ai-status lodvault-lens-ai-${escapeHtml(statusClass)}" aria-hidden="true"></span>
             <span class="lodvault-lens-ai-word">${escapeHtml(wordResult.word)}</span>
             <span class="lodvault-lens-ai-pos">${escapeHtml(posLabel)}</span>
             ${wordResult.status === "resolved" ? `<span class="lodvault-lens-ai-quick">${escapeHtml(translation)}</span>` : ""}
-            <span class="lodvault-lens-ai-arrow">▶</span>
-          </div>
+            <span class="lodvault-lens-ai-arrow" aria-hidden="true">${icon("chevron-right")}</span>
+          </button>
           <div class="lodvault-lens-accordion-body">
             <div class="lodvault-lens-accordion-inner">
               ${bodyHtml}
@@ -179,11 +176,11 @@
       </div>
       <div class="lodvault-lens-sentence-bulk">
         <button type="button" class="lodvault-lens-bulk-study toggle-pill toggle-study${bulkStudyActive ? " is-active" : ""}" aria-pressed="${bulkStudyActive ? "true" : "false"}"${resolvedWords.length ? "" : " disabled"}>
-          <span class="toggle-pill-icon">${bulkStudyActive ? "✓" : "○"}</span>
+          <span class="toggle-pill-icon" aria-hidden="true">${icon(bulkStudyActive ? "check" : "plus")}</span>
           <span class="toggle-pill-label">Study all</span>
         </button>
         <button type="button" class="lodvault-lens-bulk-toggle toggle-pill" aria-pressed="false">
-          <span class="toggle-pill-icon"><svg viewBox="0 0 10 10"><line x1="5" y1="1" x2="5" y2="9"/><line x1="1" y1="5" x2="9" y2="5"/></svg></span>
+          <span class="toggle-pill-icon" aria-hidden="true">${icon("chevron-down")}</span>
           <span class="toggle-pill-label">Expand all</span>
         </button>
       </div>

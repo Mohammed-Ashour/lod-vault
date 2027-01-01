@@ -1,6 +1,6 @@
 (() => {
   function createListModule(ctx) {
-    const { store, chromeApi, state, elements } = ctx;
+    const { store, chromeApi, state, elements, icons } = ctx;
 
     const LIST_LIMIT = 10;
     const openDetails = new Set();
@@ -23,14 +23,52 @@
       return `${filteredCount} match${filteredCount === 1 ? "" : "es"} · ${totalCount} total`;
     }
 
-    function entrySubline(entry) {
-      const parts = [];
-      if (entry.pos) parts.push(entry.pos);
+    const shortDate = (() => {
+      try {
+        return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+      } catch {
+        return null;
+      }
+    })();
+
+    // Right-hand meta on a row: visits for words met on LOD, otherwise the
+    // day the word was saved. Only stored values are shown.
+    function entryMeta(entry) {
       if (entry.history) {
         const count = entry.visitCount || 1;
-        parts.push(`Visited ${count} time${count === 1 ? "" : "s"}`);
+        const title = entry.lastVisitedAt ? `Last visited ${store.formatWhen(entry.lastVisitedAt)}` : "";
+        return { text: `Visited ${count} time${count === 1 ? "" : "s"}`, title };
       }
-      return parts.length ? store.escapeHtml(parts.join(" · ")) : "";
+      const savedAt = entry.createdAt || entry.updatedAt;
+      const time = Date.parse(savedAt || "");
+      if (!Number.isFinite(time) || !shortDate) return { text: "", title: "" };
+      return { text: shortDate.format(new Date(time)), title: `Saved ${store.formatWhen(savedAt)}` };
+    }
+
+    // The word open in the active tab is shown once, as the highlighted first
+    // row (#current-page-card), so its saved row is left out of the list.
+    function currentId() {
+      return state.currentEntry?.id || "";
+    }
+
+    function currentMatchesQuery() {
+      const query = state.searchQuery.trim().toLowerCase();
+      if (!query || !state.currentEntry) return true;
+      const saved = findEntry(state.currentEntry.id);
+      return store.buildSearchText(saved || state.currentEntry).includes(query);
+    }
+
+    let renderedCurrentId = null;
+
+    function applyCurrentFilter() {
+      elements.currentPageCard?.classList.toggle("is-filtered", !currentMatchesQuery());
+    }
+
+    // Called when the open word changes: re-render so the list drops (or
+    // restores) that word's row instead of showing it twice.
+    function syncCurrent() {
+      if (renderedCurrentId !== null && renderedCurrentId !== currentId()) renderList();
+      else applyCurrentFilter();
     }
 
     function filteredEntries(entries) {
@@ -40,27 +78,26 @@
     }
 
     function buildSavedItemMarkup(entry) {
-      const lastVisitedText = entry.history && entry.lastVisitedAt
-        ? `<p class="item-meta">Last visited ${store.escapeHtml(store.formatWhen(entry.lastVisitedAt))}</p>`
-        : "";
       const hasNote = Boolean(entry.note);
-      const subline = entrySubline(entry);
+      const meta = entryMeta(entry);
       const meanings = store.buildMeaningCollapsibleMarkup(entry);
+      const id = store.escapeHtml(entry.id);
+      const word = store.escapeHtml(entry.word);
 
       return `
-        <article class="saved-item" data-id="${store.escapeHtml(entry.id)}">
-          <div class="saved-item-top">
-            <span class="word-row">${typeof store.buildAudioBtnMarkup === "function" ? store.buildAudioBtnMarkup(entry) : ""}<a href="${store.escapeHtml(entry.url)}" target="_blank" rel="noreferrer" class="word-link">${store.escapeHtml(entry.word)}</a></span>
-            <div class="item-controls">
-              <button type="button" class="toggle-pill toggle-fav ${entry.favorite ? "is-active" : ""}" data-action="toggle-favorite" data-id="${store.escapeHtml(entry.id)}" aria-pressed="${entry.favorite ? "true" : "false"}" title="${entry.favorite ? "Remove from favorites" : "Add to favorites"}"><span class="toggle-pill-icon">${entry.favorite ? "★" : "☆"}</span><span class="toggle-pill-label">Favorite</span></button>
-              <button type="button" class="toggle-pill toggle-study ${entry.study ? "is-active" : ""}" data-action="toggle-study" data-id="${store.escapeHtml(entry.id)}" aria-pressed="${entry.study ? "true" : "false"}" title="${entry.study ? "Remove from study list" : "Add to study list"}"><span class="toggle-pill-icon">${entry.study ? "●" : "○"}</span><span class="toggle-pill-label">Study</span></button>
-              <button type="button" class="control-btn control-delete" data-action="remove" data-id="${store.escapeHtml(entry.id)}" aria-label="Delete saved word" title="Delete saved word">×</button>
-            </div>
+        <article class="saved-item word-item" data-id="${id}">
+          ${typeof store.buildAudioBtnMarkup === "function" ? store.buildAudioBtnMarkup(entry, { label: `Play ${entry.word}` }) : ""}
+          <div class="word-item-head">
+            <a href="${store.escapeHtml(entry.url)}" target="_blank" rel="noreferrer" class="word-link" lang="lb">${word}</a>${entry.pos ? `<span class="word-pos">${store.escapeHtml(entry.pos)}</span>` : ""}
+            <button type="button" class="icon-btn word-delete control-delete" data-action="remove" data-id="${id}" aria-label="Delete ${word}" title="Delete saved word"><span data-icon="trash" data-icon-size="sm"></span></button>
           </div>
-          ${subline ? `<p class="item-meta">${subline}</p>` : ""}
-          ${lastVisitedText}
           ${meanings ? `<div class="item-meanings">${meanings}</div>` : ""}
-          <details class="saved-details"><summary>Example &amp; note</summary>
+          <div class="word-actions item-controls">
+            <button type="button" class="toggle-pill toggle-fav ${entry.favorite ? "is-active" : ""}" data-action="toggle-favorite" data-id="${id}" aria-pressed="${entry.favorite ? "true" : "false"}" title="${entry.favorite ? "Remove from favorites" : "Add to favorites"}">${icons.pillMarkup("favorite", entry.favorite)}<span class="toggle-pill-label">Favorite</span></button>
+            <button type="button" class="toggle-pill toggle-study ${entry.study ? "is-active" : ""}" data-action="toggle-study" data-id="${id}" aria-pressed="${entry.study ? "true" : "false"}" title="${entry.study ? "Remove from study list" : "Add to study list"}">${icons.pillMarkup("study", entry.study)}<span class="toggle-pill-label">Study</span></button>
+            ${meta.text ? `<span class="word-meta"${meta.title ? ` title="${store.escapeHtml(meta.title)}"` : ""}>${store.escapeHtml(meta.text)}</span>` : ""}
+          </div>
+          <details class="saved-details"><summary><span class="disclosure-chevron" aria-hidden="true"><span data-icon="chevron-right" data-icon-size="sm"></span></span>Example &amp; note</summary>
           ${entry.example ? `<p class="item-example">${store.escapeHtml(entry.example)}</p>` : ""}
           <div class="note-section">
             <button type="button" class="note-toggle${hasNote ? " is-hidden" : ""}" data-action="toggle-note" data-id="${store.escapeHtml(entry.id)}" aria-label="Add a note">+ Note</button>
@@ -97,7 +134,11 @@
       const entries = state.savedEntries;
       const visibleEntries = filteredEntries(entries);
       const hasQuery = state.searchQuery.trim().length > 0;
-      const displayEntries = hasQuery ? visibleEntries : entries;
+      const openId = currentId();
+      renderedCurrentId = openId;
+      const displayEntries = (hasQuery ? visibleEntries : entries).filter((entry) => entry.id !== openId);
+      const currentShown = Boolean(state.currentEntry) && currentMatchesQuery();
+      applyCurrentFilter();
 
       if (state.searchSource !== "lod") {
         elements.searchStatus.textContent = formatSearchStatus(visibleEntries.length, entries.length);
@@ -105,12 +146,12 @@
 
       if (!entries.length) {
         elements.savedList.innerHTML = "";
-        elements.emptyState.classList.remove("is-hidden");
+        elements.emptyState.classList.toggle("is-hidden", currentShown);
         elements.noResults.classList.add("is-hidden");
         return;
       }
 
-      if (hasQuery && !visibleEntries.length) {
+      if (hasQuery && !visibleEntries.length && !currentShown) {
         elements.savedList.innerHTML = "";
         elements.emptyState.classList.add("is-hidden");
         elements.noResults.classList.remove("is-hidden");
@@ -139,6 +180,7 @@
         else openDetails.delete(row.dataset.id);
       }
       LodVaultStore.setHtml(elements.savedList, listMarkup);
+      icons.hydrate(elements.savedList);
       for (const row of elements.savedList.querySelectorAll(".saved-item")) {
         row.querySelector(".saved-details").open = openDetails.has(row.dataset.id);
         const section = notes.get(row.dataset.id);
@@ -287,7 +329,9 @@
       onSearchInput,
       openFlashcards,
       openPreview,
-      onMeaningToggleClick
+      onMeaningToggleClick,
+      applyCurrentFilter,
+      syncCurrent
     };
   }
 

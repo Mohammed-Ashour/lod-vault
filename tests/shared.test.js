@@ -1263,7 +1263,9 @@ test("buildExportHtml renders both sections and can skip the inline search scrip
     }
   ], { includeInlineScript: false });
 
-  assert.match(html, /Saved words \(2\)/);
+  // The header carries the count; entries render inside the entry-list.
+  assert.match(html, /2 saved words/);
+  assert.match(html, /class="entry-list"/);
   assert.match(html, /HAUS1/);
   assert.match(html, /chip-list-favorite/);
   assert.match(html, /chip-list-study/);

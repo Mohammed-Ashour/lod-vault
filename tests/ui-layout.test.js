@@ -30,18 +30,26 @@ test("popup search sits outside the only Words scroller, including current-page 
   app.api.syncFeedbackFooter();
   assert.equal(footer.classList.contains("is-active"), false, "Footer returns to collapsed when idle");
   assert.equal(app.get("action-feedback").parentElement.tagName, "FOOTER");
-  assert.equal(app.get("current-page-card").tagName, "DETAILS");
+  assert.equal(app.get("current-page-card").tagName, "ARTICLE");
 });
 
 test("tabs and source controls support arrows, Home, End and one tab stop", async (t) => {
   const app = await popup(t);
+  // Three tabs: Today, Words, Data.
   app.get("words-tab").focus();
   key(app, app.get("words-tab"), "ArrowRight");
   assert.equal(app.get("stats-tab").getAttribute("aria-selected"), "true");
   assert.equal(app.doc.activeElement, app.get("stats-tab"));
   assert.equal(app.get("words-tab").tabIndex, -1);
+  // Home moves to the first tab (Today), End to the last (Data).
   key(app, app.get("stats-tab"), "Home");
-  assert.equal(app.doc.activeElement, app.get("words-tab"));
+  assert.equal(app.doc.activeElement, app.get("today-tab"));
+  assert.equal(app.get("today-tab").getAttribute("aria-selected"), "true");
+  key(app, app.get("today-tab"), "End");
+  assert.equal(app.doc.activeElement, app.get("stats-tab"));
+  // ArrowRight wraps from the last tab back to the first.
+  key(app, app.get("stats-tab"), "ArrowRight");
+  assert.equal(app.doc.activeElement, app.get("today-tab"));
   key(app, app.get("search-source-vault"), "End");
   assert.equal(app.doc.activeElement, app.get("search-source-lod"));
   assert.equal(app.get("search-source-vault").tabIndex, -1);

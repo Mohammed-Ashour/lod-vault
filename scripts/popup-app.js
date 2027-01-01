@@ -30,11 +30,45 @@
     let initialized = false;
     let actionFeedbackTimer = null;
 
+    // SVG icons from scripts/icons.js. Rendered markup carries
+    // <span data-icon> placeholders that hydrate() upgrades; live pills swap
+    // their icon in place through pill().
+    const icons = {
+      pillName(kind, active) {
+        return kind === "favorite" ? "star" : active ? "check" : "plus";
+      },
+      pillMarkup(kind, active) {
+        const filled = kind === "favorite" && active ? ' data-icon-filled="true"' : "";
+        return `<span class="toggle-pill-icon"><span data-icon="${icons.pillName(kind, active)}" data-icon-size="sm"${filled}></span></span>`;
+      },
+      pill(button, kind, active) {
+        const slot = button?.querySelector(".toggle-pill-icon");
+        const lodIcons = globalThis.LodIcons;
+        if (!slot || !lodIcons) return;
+        const name = icons.pillName(kind, active);
+        const filled = kind === "favorite" && Boolean(active);
+        const key = `${name}${filled ? ":filled" : ""}`;
+        if (slot.dataset.pillState === key && slot.querySelector("svg")) return;
+        lodIcons.setIcon(slot, name, { size: "sm", filled });
+        slot.dataset.pillState = key;
+      },
+      hydrate(root) {
+        const lodIcons = globalThis.LodIcons;
+        if (!root || !lodIcons) return;
+        // entry-presenter.js emits a text arrow; the popup swaps in the SVG.
+        root.querySelectorAll(".meaning-toggle-arrow").forEach((arrow) => {
+          if (!arrow.querySelector("svg")) lodIcons.setIcon(arrow, "chevron-right", { size: "sm" });
+        });
+        lodIcons.hydrate(root);
+      }
+    };
+
     const ctx = {
       store,
       chromeApi,
       state,
-      elements
+      elements,
+      icons
     };
 
     function showActionFeedback(message, tone = "success") {
@@ -280,6 +314,13 @@
       elements.currentWord = document.getElementById("current-word");
       elements.currentAudio = document.getElementById("current-audio");
       elements.currentMeta = document.getElementById("current-meta");
+      elements.currentPos = document.getElementById("current-pos");
+      elements.currentExample = document.getElementById("current-example");
+      elements.currentDetails = document.getElementById("current-details");
+      elements.todayCurrent = document.getElementById("today-current");
+      elements.todayCurrentWord = document.getElementById("today-current-word");
+      elements.todayCurrentGloss = document.getElementById("today-current-gloss");
+      elements.todayTabCount = document.getElementById("today-tab-count");
       elements.currentMeanings = document.getElementById("current-meanings");
       elements.currentFavorite = document.getElementById("current-favorite");
       elements.currentStudy = document.getElementById("current-study");
@@ -308,10 +349,6 @@
       elements.studySummary = document.getElementById("study-summary");
       elements.studyActivity = document.getElementById("study-activity");
       elements.startDueReview = document.getElementById("start-due-review");
-      elements.backupWarning = document.getElementById("backup-warning");
-      elements.backupWarningMessage = document.getElementById("backup-warning-message");
-      elements.backupWarningAction = document.getElementById("backup-warning-action");
-      elements.dataSettings = document.getElementById("data-settings");
       elements.exportJson = document.getElementById("export-json");
       elements.importJson = document.getElementById("import-json");
       elements.importBrowserHistory = document.getElementById("import-browser-history");
@@ -320,17 +357,8 @@
       elements.importHistoryReport = document.getElementById("import-history-report");
       elements.importHistoryReportSummary = document.getElementById("import-history-report-summary");
       elements.importHistoryReportList = document.getElementById("import-history-report-list");
-      elements.importJsonFile = document.getElementById("import-json-file");
-      elements.restorePreview = document.getElementById("restore-preview");
-      elements.restorePreviewTitle = document.getElementById("restore-preview-title");
-      elements.restorePreviewChip = document.getElementById("restore-preview-chip");
-      elements.restorePreviewSummary = document.getElementById("restore-preview-summary");
-      elements.restorePreviewDetails = document.getElementById("restore-preview-details");
-      elements.restoreConfirm = document.getElementById("restore-confirm");
-      elements.restoreCancel = document.getElementById("restore-cancel");
       elements.portableBackupCard = document.getElementById("portable-backup-card");
       elements.portableBackupChip = document.getElementById("portable-backup-chip");
-      elements.portableBackupNowButton = document.getElementById("portable-backup-now");
       elements.portableBackupStatus = document.getElementById("portable-backup-status");
       elements.searchInput = document.getElementById("search-input");
       elements.searchStatus = document.getElementById("search-status");
@@ -368,15 +396,12 @@
       elements.exportHtml.addEventListener("click", ctx.backup.exportHtml);
       elements.exportAnki.addEventListener("click", ctx.backup.exportAnki);
       elements.startDueReview?.addEventListener("click", ctx.study.startDueReview);
-      elements.backupWarningAction?.addEventListener("click", ctx.backup.exportJson);
       elements.exportJson.addEventListener("click", ctx.backup.exportJson);
-      elements.portableBackupNowButton?.addEventListener("click", ctx.backup.exportJson);
-      elements.importJson.addEventListener("click", () => elements.importJsonFile.click());
+      elements.importJson.addEventListener("click", () => {
+        chromeApi.tabs.create({ url: chromeApi.runtime.getURL("pages/import.html") });
+      });
       elements.importBrowserHistory?.addEventListener("click", ctx.backup.importFromBrowserHistory);
       elements.importHistoryRange?.addEventListener("change", ctx.backup.onHistoryImportRangeChange);
-      elements.importJsonFile.addEventListener("change", ctx.backup.importJsonFile);
-      elements.restoreConfirm?.addEventListener("click", ctx.backup.confirmRestoreJson);
-      elements.restoreCancel?.addEventListener("click", ctx.backup.cancelRestoreJson);
       elements.searchInput.addEventListener("input", ctx.list.onSearchInput);
       ctx.lookup.init();
       elements.deleteUndoButton.addEventListener("click", () => deleteUndo.onUndoClick());

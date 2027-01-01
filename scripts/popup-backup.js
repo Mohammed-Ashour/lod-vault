@@ -2,7 +2,6 @@
   function createBackupModule(ctx) {
     const { store, chromeApi, state, elements } = ctx;
 
-    let backupAttentionState = null;
 
     const HISTORY_IMPORT_RANGE_DAYS = Object.freeze({
       "7d": 7,
@@ -75,8 +74,11 @@
         elements.portableBackupChip.classList.add(`is-${visualTone}`);
       }
 
-      if (elements.portableBackupNowButton) {
-        elements.portableBackupNowButton.classList.toggle("is-hidden", !showAction);
+      // One entry point: Back up now is the card's primary action while a
+      // backup is missing or stale, and a quiet secondary button otherwise.
+      if (elements.exportJson) {
+        elements.exportJson.classList.toggle("btn-primary", showAction);
+        elements.exportJson.classList.toggle("btn-ghost", !showAction);
       }
     }
 
@@ -91,7 +93,7 @@
       if (!exportedAt) {
         return hasEntries
           ? {
-              message: "No backup created yet. Click Backup JSON before uninstalling or switching versions.",
+              message: "No backup created yet. Back up before uninstalling or switching versions.",
               tone: "warning",
               chipLabel: "Never",
               showAction: true
@@ -134,25 +136,7 @@
 
     function renderPortableBackupStatus() {
       const nextState = describePortableBackupStatus();
-      backupAttentionState = nextState;
       setPortableBackupStatus(nextState.message, nextState);
-      renderBackupWarning();
-    }
-
-    // Compact backup-needs-attention strip shown outside the Data & settings
-    // disclosure, so a missing or stale portable backup stays visible and
-    // actionable without opening the disclosure.
-    function renderBackupWarning() {
-      if (!elements.backupWarning || !elements.backupWarningMessage) return;
-
-      const needsAttention = backupAttentionState?.showAction === true;
-      elements.backupWarning.classList.toggle("is-hidden", !needsAttention);
-      if (needsAttention) {
-        const meta = normalizePortableBackupMeta(state.portableBackupMeta);
-        elements.backupWarningMessage.textContent = meta.lastExportedAt
-          ? "Portable backup is outdated"
-          : "No portable backup yet";
-      }
     }
 
     async function refreshPortableBackupMeta() {
@@ -394,7 +378,8 @@
 
     async function exportHtml() {
       const entries = await store.getEntries();
-      const html = store.buildExportHtml(entries);
+      const theme = document.documentElement.classList.contains("light") ? "light" : "dark";
+      const html = store.buildExportHtml(entries, { theme });
       const date = new Date().toISOString().slice(0, 10);
       store.downloadTextFile(`lodvault-export-${date}.html`, html, "text/html");
       ctx.showActionFeedback("HTML export downloaded.");
@@ -438,237 +423,10 @@
       }
     }
 
-    let pendingRestoreText = "";
-    let pendingRestorePreview = null;
-    let restoreCompleted = false;
-
-    function clearRestorePreview() {
-      pendingRestoreText = "";
-      pendingRestorePreview = null;
-      restoreCompleted = false;
-      if (elements.restorePreview) {
-        elements.restorePreview.classList.add("is-hidden");
-        elements.restorePreview.classList.remove("is-success");
-      }
-    }
-
-    function buildRestoreDetailLines(preview) {
-      const lines = [];
-
-      if (preview.newIds.length) {
-        lines.push(`${preview.newIds.length} new word${preview.newIds.length === 1 ? "" : "s"} will be added.`);
-      }
-      if (preview.mergeIds.length) {
-        lines.push(`${preview.mergeIds.length} existing word${preview.mergeIds.length === 1 ? "" : "s"} will be merged (notes and list flags combine).`);
-      }
-      if (preview.restoreIds.length) {
-        lines.push(`${preview.restoreIds.length} previously deleted word${preview.restoreIds.length === 1 ? "" : "s"} will be restored.`);
-      }
-      if (preview.skippedCount > 0) {
-        lines.push(`${preview.skippedCount} invalid record${preview.skippedCount === 1 ? "" : "s"} will be skipped.`);
-      }
-      if (preview.settings) {
-        const parts = [];
-        if ("autoMode" in preview.settings) {
-          parts.push(`auto mode ${preview.settings.autoMode ? "on" : "off"}`);
-        }
-        if ("syncLanguages" in preview.settings) {
-          parts.push(`sync languages: ${preview.settings.syncLanguages.join(", ")}`);
-        }
-        lines.push(`Will restore settings: ${parts.join(" · ")}.`);
-      } else {
-        lines.push("No settings in this backup.");
-      }
-      if (preview.hasFlashcardMeta) {
-        lines.push(`Includes flashcard review progress (${preview.flashcardCount} word${preview.flashcardCount === 1 ? "" : "s"}).`);
-      } else {
-        lines.push("No flashcard review progress in this backup.");
-      }
-
-      return lines;
-    }
-
-    function renderRestorePreview(preview) {
-      if (!elements.restorePreview) return;
-
-      elements.restorePreview.classList.remove("is-hidden", "is-success");
-
-      const dateLabel = preview.exportedAt && typeof store.formatWhen === "function"
-        ? store.formatWhen(preview.exportedAt)
-        : preview.exportedAt || "";
-      if (elements.restorePreviewTitle) {
-        elements.restorePreviewTitle.textContent = dateLabel ? `Backup from ${dateLabel}` : "Backup file";
-      }
-
-      if (elements.restorePreviewChip) {
-        elements.restorePreviewChip.textContent = "Review";
-        elements.restorePreviewChip.classList.remove("is-success", "is-warning", "is-error");
-      }
-
-      if (elements.restorePreviewSummary) {
-        elements.restorePreviewSummary.textContent = `${preview.entryCount} valid word${preview.entryCount === 1 ? "" : "s"} in this backup. Merging never removes words from your vault.`;
-      }
-
-      if (elements.restorePreviewDetails) {
-        LodVaultStore.setHtml(elements.restorePreviewDetails, buildRestoreDetailLines(preview)
-          .map((line) => `<li>${store.escapeHtml(line)}</li>`)
-          .join(""));
-      }
-
-      if (elements.restoreConfirm) {
-        elements.restoreConfirm.classList.remove("is-hidden");
-        elements.restoreConfirm.disabled = false;
-      }
-      if (elements.restoreCancel) {
-        elements.restoreCancel.textContent = "Cancel";
-        elements.restoreCancel.classList.remove("is-hidden");
-      }
-    }
-
-    function renderRestoreCompleted(preview, result) {
-      if (!elements.restorePreview) return;
-
-      restoreCompleted = true;
-      elements.restorePreview.classList.remove("is-hidden");
-      elements.restorePreview.classList.add("is-success");
-
-      if (elements.restorePreviewChip) {
-        elements.restorePreviewChip.textContent = "Merged";
-        elements.restorePreviewChip.classList.add("is-success");
-      }
-
-      const newCount = Number(result?.newCount);
-      const mergeCount = Number(result?.mergeCount);
-      const restoreCount = Number(result?.restoreCount);
-      const hasResultCounts = [newCount, mergeCount, restoreCount].every(Number.isFinite);
-      const newTotal = hasResultCounts ? newCount : preview.newIds.length;
-      const mergeTotal = hasResultCounts ? mergeCount : preview.mergeIds.length;
-      const restoreTotal = hasResultCounts ? restoreCount : preview.restoreIds.length;
-      const breakdown = [
-        ...(newTotal > 0 ? [`${newTotal} new`] : []),
-        ...(mergeTotal > 0 ? [`${mergeTotal} merged`] : []),
-        ...(restoreTotal > 0 ? [`${restoreTotal} restored`] : [])
-      ].join(", ");
-      const importedCount = Number(result?.imported) || 0;
-
-      if (elements.restorePreviewSummary) {
-        elements.restorePreviewSummary.textContent = breakdown
-          ? `Imported ${importedCount} word${importedCount === 1 ? "" : "s"} (${breakdown}).`
-          : "Nothing to import.";
-      }
-
-      if (elements.restorePreviewDetails) {
-        const lines = [];
-        if (preview.settings) {
-          lines.push("Settings restored from this backup.");
-        }
-        if (preview.hasFlashcardMeta) {
-          lines.push("Flashcard review progress merged.");
-        }
-        lines.push("Nothing in your vault was removed.");
-        LodVaultStore.setHtml(elements.restorePreviewDetails, lines
-          .map((line) => `<li>${store.escapeHtml(line)}</li>`)
-          .join(""));
-      }
-
-      if (elements.restoreConfirm) {
-        elements.restoreConfirm.classList.add("is-hidden");
-      }
-      if (elements.restoreCancel) {
-        elements.restoreCancel.textContent = "Close";
-      }
-    }
-
-    function describeRestoreReadError(error) {
-      const message = String(error?.message || "");
-      if (/LODVault export|export version|JSON import format/i.test(message)) {
-        return message;
-      }
-      return "Could not read that file as a LODVault backup.";
-    }
-
-    async function refreshAfterRestore() {
-      await ctx.sync.refreshSettingsState();
-      ctx.current.renderAutoMode();
-      ctx.sync.renderSyncLanguages();
-      await ctx.list.renderSavedList();
-      await ctx.current.refreshCurrentPage();
-      ctx.sync.scheduleSyncCapacityRefresh();
-    }
-
-    async function importJsonFile(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-
-      clearRestorePreview();
-
-      try {
-        const text = await file.text();
-        const preview = await store.previewJsonImport(text);
-        if (!preview) {
-          throw new Error("Could not read that file as a LODVault backup.");
-        }
-
-        pendingRestoreText = text;
-        pendingRestorePreview = preview;
-        renderRestorePreview(preview);
-        // The preview lives inside the Data & settings disclosure: open it so
-        // the user can review the changes before choosing Merge backup.
-        if (elements.dataSettings) {
-          elements.dataSettings.open = true;
-        }
-        setSearchStatusFeedback("Review the backup below, then choose Merge backup.", "success");
-      } catch (error) {
-        clearRestorePreview();
-        setSearchStatusFeedback(describeRestoreReadError(error), "error");
-      } finally {
-        event.target.value = "";
-        clearSearchStatusToneAfter();
-      }
-    }
-
-    async function confirmRestoreJson() {
-      if (!pendingRestoreText || !pendingRestorePreview) return;
-
-      const preview = pendingRestorePreview;
-      if (elements.restoreConfirm) elements.restoreConfirm.disabled = true;
-
-      try {
-        const result = await store.importJson(pendingRestoreText);
-        // The commit succeeded from here on; only refresh is still pending.
-        pendingRestoreText = "";
-        pendingRestorePreview = null;
-
-        try {
-          await refreshAfterRestore();
-        } catch {
-          // Post-commit refresh is best-effort: the vault is already merged and
-          // storage listeners will re-render the affected sections.
-        }
-
-        renderRestoreCompleted(preview, result);
-
-        const importedCount = Number(result?.imported) || 0;
-        const extras = [];
-        if (preview.settings) extras.push("Settings restored.");
-        if (preview.hasFlashcardMeta) extras.push("Review progress merged.");
-        const message = `Imported ${importedCount} word${importedCount === 1 ? "" : "s"}.${extras.length ? ` ${extras.join(" ")}` : ""}`;
-        setSearchStatusFeedback(message, "success");
-        ctx.showActionFeedback(message);
-      } catch {
-        // The commit itself failed; keep the review panel so the user can retry.
-        if (elements.restoreConfirm) elements.restoreConfirm.disabled = false;
-        setSearchStatusFeedback("Could not import that JSON file.", "error");
-      }
-    }
-
-    function cancelRestoreJson() {
-      const wasCompleted = restoreCompleted;
-      clearRestorePreview();
-      ctx.showActionFeedback(wasCompleted ? "Restore summary closed." : "Restore cancelled.");
-    }
-
+    // Backup, restore and history import run from the Data tab, where the
+    // search status is out of sight: mirror the message in the status footer.
     function setSearchStatusFeedback(message, tone = "") {
+      if (message) ctx.showActionFeedback?.(message, tone === "error" ? "error" : "success");
       elements.searchStatus.textContent = message;
       elements.searchStatus.classList.remove("is-success", "is-error");
 
@@ -688,7 +446,6 @@
     return {
       refreshPortableBackupMeta,
       renderPortableBackupStatus,
-      renderBackupWarning,
       renderBrowserHistoryImportAction,
       onHistoryImportRangeChange,
       refreshHistoryImportState,
@@ -696,9 +453,6 @@
       exportHtml,
       exportAnki,
       exportJson,
-      importJsonFile,
-      confirmRestoreJson,
-      cancelRestoreJson,
       importFromBrowserHistory
     };
   }

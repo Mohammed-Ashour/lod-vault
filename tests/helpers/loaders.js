@@ -310,6 +310,11 @@ function loadContentScript({
       const match = String(value || "").match(/\/artikel\/([^/?#]+)/i);
       return match ? decodeURIComponent(match[1]) : "";
     },
+    setHtml(el, markup) {
+      const doc = el.ownerDocument;
+      const parsed = new doc.defaultView.DOMParser().parseFromString(markup || "", "text/html");
+      el.replaceChildren(...parsed.body.childNodes);
+    },
     createNoteAutosaveController() {
       return {
         clear() {},
@@ -329,6 +334,7 @@ function loadContentScript({
   };
 
   const source = `${fs.readFileSync(path.join(repoRoot, "scripts/lod-article.js"), "utf8")}
+${fs.readFileSync(path.join(repoRoot, "scripts/inpage-ui.js"), "utf8")}
 ${fs.readFileSync(path.join(repoRoot, "scripts/page-banner.js"), "utf8")}
 ${fs.readFileSync(path.join(repoRoot, "scripts/content.js"), "utf8")}
 ;globalThis.__contentTest = {
@@ -431,6 +437,7 @@ async function loadPopupScript({
     buildMeaningChipsMarkup: shared.store.buildMeaningChipsMarkup,
     buildMeaningCollapsibleMarkup: shared.store.buildMeaningCollapsibleMarkup,
     buildMeaningRowsMarkup: shared.store.buildMeaningRowsMarkup,
+    getPrimaryMeaning: shared.store.getPrimaryMeaning,
     describeListAction: shared.store.describeListAction,
     async getAutoMode() {
       return autoMode;
@@ -561,6 +568,7 @@ async function loadPopupScript({
   };
 
   const POPUP_MODULE_PATHS = [
+    "scripts/icons.js",
     "scripts/popup-sync.js",
     "scripts/popup-current.js",
     "scripts/popup-list.js",
@@ -719,7 +727,7 @@ async function loadFlashcardsScript({ entries = [], storeOverrides = {}, localSt
   };
 
   context.globalThis = context;
-  for (const name of ["lexicon-store", "answer-grader", "card-registry", "flashcards-exercises"]) {
+  for (const name of ["icons", "lexicon-store", "answer-grader", "card-registry", "flashcards-exercises"]) {
     vm.runInNewContext(fs.readFileSync(path.join(repoRoot, `scripts/${name}.js`), "utf8"), context, { filename: `scripts/${name}.js` });
   }
   vm.runInNewContext(source, context, { filename: "scripts/flashcards.js" });
@@ -780,14 +788,12 @@ function loadBackgroundScript(initialStorage = {}) {
   };
   chrome.contextMenus = {
     onClicked: contextMenusOnClicked,
-    removeAll(callback) {
+    async removeAll() {
       removedContextMenus.push(true);
       createdContextMenus.length = 0;
-      callback?.();
     },
-    create(options, callback) {
+    async create(options) {
       createdContextMenus.push(structuredClone(options));
-      callback?.();
     }
   };
   chrome.commands = {
@@ -916,6 +922,121 @@ function loadBackgroundScript(initialStorage = {}) {
   };
 }
 
+async function loadImportPage({ storeOverrides = {} } = {}) {
+  const html = fs.readFileSync(path.join(repoRoot, "pages/import.html"), "utf8");
+
+  // Parse script tags in document order so the test loads exactly what the
+  // page loads. If a script is ever removed from import.html, it will not be
+  // loaded here and the test will fail — the mock cannot mask a missing
+  // dependency.
+  const scriptPaths = [...html.matchAll(/<script\s+src="\.\.\/([^"]+)"\s*><\/script>/g)]
+    .map((match) => match[1]);
+
+  const dom = new JSDOM(html, {
+    url: "https://extension.test/pages/import.html",
+    pretendToBeVisual: true
+  });
+
+  const { chrome: storageChrome, data } = createChromeStorage();
+  const removedTabIds = [];
+
+  const chrome = {
+    storage: storageChrome.storage,
+    runtime: {
+      onMessage: { addListener() {} },
+      getURL: (relativePath) => `chrome-extension://test/${relativePath}`,
+      async sendMessage() {
+        return { ok: true };
+      }
+    },
+    tabs: {
+      async getCurrent() {
+        return { id: 42 };
+      },
+      async remove(tabId) {
+        removedTabIds.push(tabId);
+      }
+    }
+  };
+
+  const locksStub = (() => {
+    let queue = Promise.resolve();
+    return { request(_name, task) {
+      const result = queue.then(task, task);
+      queue = result.catch(() => {});
+      return result;
+    } };
+  })();
+
+  const context = {
+    window: dom.window,
+    document: dom.window.document,
+    location: dom.window.location,
+    navigator: Object.assign(Object.create(Object.getPrototypeOf(dom.window.navigator)), dom.window.navigator, { locks: locksStub }),
+    localStorage: dom.window.localStorage,
+    matchMedia: typeof dom.window.matchMedia === "function"
+      ? dom.window.matchMedia.bind(dom.window)
+      : () => ({ matches: false, media: "", addEventListener() {}, removeEventListener() {} }),
+    getComputedStyle: typeof dom.window.getComputedStyle === "function"
+      ? dom.window.getComputedStyle.bind(dom.window)
+      : () => ({ getPropertyValue: () => "" }),
+    requestAnimationFrame: typeof dom.window.requestAnimationFrame === "function"
+      ? dom.window.requestAnimationFrame.bind(dom.window)
+      : (cb) => setTimeout(cb, 0),
+    Event: dom.window.Event,
+    Node: dom.window.Node,
+    Element: dom.window.Element,
+    HTMLElement: dom.window.HTMLElement,
+    chrome,
+    console,
+    URL: dom.window.URL,
+    URLSearchParams: dom.window.URLSearchParams,
+    TextEncoder,
+    TextDecoder,
+    Intl,
+    Date,
+    JSON,
+    Object,
+    Array,
+    String,
+    Number,
+    Boolean,
+    Promise,
+    Blob,
+    structuredClone,
+    crypto: require("node:crypto").webcrypto,
+    setTimeout: dom.window.setTimeout.bind(dom.window),
+    clearTimeout: dom.window.clearTimeout.bind(dom.window),
+    ...COMPRESSION_GLOBALS,
+    globalThis: null
+  };
+
+  context.globalThis = context;
+
+  for (const scriptPath of scriptPaths) {
+    const absolutePath = path.join(repoRoot, scriptPath);
+    const source = fs.readFileSync(absolutePath, "utf8");
+    vm.runInNewContext(source, context, { filename: absolutePath });
+  }
+
+  // Apply test overrides to the real store after all scripts have loaded.
+  if (context.LodVaultStore) {
+    Object.assign(context.LodVaultStore, storeOverrides);
+  }
+
+  await flushAsync(dom);
+
+  return {
+    dom,
+    chrome,
+    context,
+    store: context.LodVaultStore,
+    removedTabIds,
+    storageData: data.local,
+    syncStorageData: data.sync
+  };
+}
+
 module.exports = {
   runScripts,
   loadSharedStore,
@@ -923,5 +1044,6 @@ module.exports = {
   loadContentScript,
   loadPopupScript,
   loadFlashcardsScript,
-  loadBackgroundScript
+  loadBackgroundScript,
+  loadImportPage
 };

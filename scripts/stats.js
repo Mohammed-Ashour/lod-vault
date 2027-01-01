@@ -15,7 +15,12 @@
   const FORECAST_DAYS = 30;
   const HEATMAP_DAYS = 365;
   const LEXICON_PREFIX = "lodVault.lx.";
+  const REMINDERS_KEY = "lodVault.reminders";
   const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
+  // Heatmap chart geometry: 12px cells with a 2px gap (see stats.css).
+  const HEAT_CELL = 12;
+  const HEAT_GAP = 2;
+  const HEAT_WEEK = HEAT_CELL + HEAT_GAP;
 
   function activity() {
     return globalThis.LodVaultActivity;
@@ -265,51 +270,139 @@
     return activity().dayToDate(day).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
   }
 
+  function formatShortDate(day) {
+    return activity().dayToDate(day).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  }
+
+  // Snowflake icon for frozen streak days; text fallback where icons.js is absent.
+  function freezeMark() {
+    return globalThis.LodIcons
+      ? globalThis.LodIcons.icon("snowflake", { className: "heat-freeze" })
+      : document.createTextNode("❄");
+  }
+
+  function iconOrNull(name, opts) {
+    return globalThis.LodIcons ? globalThis.LodIcons.icon(name, opts) : null;
+  }
+
+  // ── Error state ─────────────────────────────────────────────
+  function showError(error) {
+    console.warn("[LODVault] Could not load stats:", error?.message || error);
+    document.documentElement.classList.add("stats-error");
+    // Toggle the hidden attribute (not just the CSS class) so role="alert"
+    // is announced by screen readers on the DOM change.
+    const card = document.getElementById("stats-error");
+    if (card) card.hidden = false;
+    const status = document.getElementById("stats-status");
+    if (status) status.textContent = "Couldn't load progress";
+  }
+
+  function hideError() {
+    document.documentElement.classList.remove("stats-error");
+    const card = document.getElementById("stats-error");
+    if (card) card.hidden = true;
+  }
+
+  // ── "Saved" confirmation chips ──────────────────────────────
+  const savedTimers = {};
+  function showSaved(id) {
+    const chip = document.getElementById(id);
+    if (!chip) return;
+    chip.classList.remove("is-hidden");
+    clearTimeout(savedTimers[id]);
+    savedTimers[id] = setTimeout(() => chip.classList.add("is-hidden"), 3000);
+  }
+
+  // ── Summary strip ───────────────────────────────────────────
   function renderSummary(root, data, now) {
     const { info } = data.heatmap;
     const known = data.known;
     const retention = data.retention;
     const avg = data.averageTime;
-    const tiles = [
-      { value: info.streak, label: "day streak", detail: info.todayDone ? "Today counts" : "Study today to keep your streak" },
-      { value: info.best, label: "best streak" },
-      { value: `${"❄".repeat(info.freezes) || "0"}`, label: "streak freezes", detail: `${info.towardsFreeze}/7 days to the next` },
-      {
-        value: known.known,
-        label: "words you know",
-        detail: known.studied
+
+    const item = (parts) => el("div", { className: "summary-item" }, parts);
+    const b = (value) => el("b", { text: String(value) });
+    const dim = (text) => el("span", { className: "sum-dim", text });
+    const label = (text) => el("span", { text });
+
+    const items = [
+      item([
+        b(info.streak),
+        label("day streak"),
+        info.todayDone ? dim("Today counts") : null
+      ]),
+      item([label("Best"), b(info.best), label(info.best === 1 ? "day" : "days")]),
+      item([
+        iconOrNull("snowflake"),
+        b(info.freezes),
+        label(info.freezes === 1 ? "freeze" : "freezes"),
+        dim(`${info.towardsFreeze}/7 to next`)
+      ]),
+      item([
+        b(known.known),
+        label("words you know"),
+        dim(known.studied
           ? known.exact
             ? `of ${known.studied} studied · recall ≥ 90% now`
             : `of ${known.studied} studied · estimated from review intervals`
-          : "Study a few words first"
-      },
-      {
-        value: percent(retention.matureRate),
-        label: "estimated long-gap recall",
-        detail: retention.mature
-          ? `${retention.maturePassed}/${retention.mature} reviews after 21+ day gaps · target ${percent(data.targetRetention)}`
+          : "Study a few words first")
+      ]),
+      item([
+        b(percent(retention.matureRate)),
+        label("long-gap recall"),
+        dim(retention.mature
+          ? `${retention.maturePassed}/${retention.mature} after 21+ day gaps · target ${percent(data.targetRetention)}`
           : retention.all
             ? `All reviews: ${percent(retention.allRate)} · no 21+ day gaps yet`
-            : "No reviews in the last 30 days"
-      },
-      {
-        value: avg ? `${avg.seconds.toFixed(1)}s` : "—",
-        label: "per card",
-        detail: avg ? `average of ${avg.count} reviews, last 30 days` : "Not recorded by this version yet"
-      }
+            : "No reviews in 30 days")
+      ]),
+      item([
+        b(avg ? `${avg.seconds.toFixed(1)}s` : "—"),
+        label("per card"),
+        dim(avg ? `avg of ${avg.count} reviews` : "Not recorded yet")
+      ])
     ];
-    root.replaceChildren(...tiles.map((tile) => el("div", { className: "stat-tile" }, [
-      el("b", { text: String(tile.value) }),
-      el("span", { className: "stat-label", text: tile.label }),
-      tile.detail ? el("span", { className: "stat-detail", text: tile.detail }) : null
-    ])));
+    root.replaceChildren(...items);
     root.dataset.generated = String(now.getTime());
+  }
+
+  // ── Heatmap with month and weekday labels ───────────────────
+  function computeMonthLabels(cells, leading) {
+    const labels = [];
+    let lastMonth = -1;
+    cells.forEach((cell, index) => {
+      const gridPos = leading + index;
+      if (gridPos % 7 !== 0) return; // Only at week boundaries (Sunday row).
+      const date = activity().dayToDate(cell.day);
+      const month = date.getMonth();
+      if (month === lastMonth || date.getDate() > 7) return;
+      labels.push({
+        week: Math.floor(gridPos / 7),
+        label: date.toLocaleDateString(undefined, { month: "short" })
+      });
+      lastMonth = month;
+    });
+    return labels;
   }
 
   function renderHeatmap(root, heatmap) {
     const { cells } = heatmap;
     // Pad the first column so each column is one week, Sunday on top.
     const leading = activity().weekdayOf(cells[0].day);
+
+    const months = el("div", { className: "heatmap-months", "aria-hidden": "true" });
+    for (const { week, label } of computeMonthLabels(cells, leading)) {
+      months.append(el("span", { text: label, style: `left:${week * HEAT_WEEK}px` }));
+    }
+
+    const days = el("div", { className: "heatmap-days", "aria-hidden": "true" });
+    // First row aligns with the month labels above the grid.
+    days.append(el("span", { text: "" }));
+    for (let row = 0; row < 7; row += 1) {
+      // Show Mon, Wed, Fri (rows 1, 3, 5); leave the rest blank.
+      days.append(el("span", { text: row % 2 === 1 ? WEEKDAYS[row] : "" }));
+    }
+
     const grid = el("div", {
       className: "heatmap-grid",
       role: "img",
@@ -325,23 +418,43 @@
         className: `heat-cell level-${cell.level} is-${cell.status}`,
         title: parts.join(" · "),
         "data-day": cell.key
-      }, cell.status === "frozen" ? [document.createTextNode("❄")] : []));
+      }, cell.status === "frozen" ? [freezeMark()] : []));
     }
+
     const legend = el("div", { className: "heat-legend" }, [
       el("span", { text: "Less" }),
       ...[0, 1, 2, 3, 4].map((level) => el("span", { className: `heat-cell level-${level}`, "aria-hidden": "true" })),
       el("span", { text: "More" }),
-      el("span", { className: "heat-cell is-frozen level-0", "aria-hidden": "true" }, [document.createTextNode("❄")]),
+      el("span", { className: "heat-cell is-frozen level-0", "aria-hidden": "true" }, [freezeMark()]),
       el("span", { text: "Freeze" }),
       el("span", { className: "heat-cell is-rest level-0", "aria-hidden": "true" }),
       el("span", { text: "Rest day" })
     ]);
-    root.replaceChildren(el("div", { className: "heatmap-scroll" }, grid), legend);
+
+    const aside = document.getElementById("heatmap-aside");
+    if (aside) aside.textContent = `${heatmap.activeDays} active days · ${heatmap.totalReviews} reviews`;
+
+    // Weekday labels stay fixed; months and cells scroll together horizontally.
+    root.replaceChildren(
+      el("div", { className: "heatmap-wrap" }, [
+        days,
+        el("div", { className: "heatmap-scroll" }, [
+          el("div", { className: "heatmap-inner" }, [months, grid])
+        ])
+      ]),
+      legend
+    );
   }
 
+  // ── Forecast ────────────────────────────────────────────────
   function renderForecast(root, forecast) {
     const max = Math.max(1, ...forecast.map((item) => item.count));
     const total = forecast.reduce((sum, item) => sum + item.count, 0);
+    const week = forecast.slice(0, 7).reduce((sum, item) => sum + item.count, 0);
+
+    const aside = document.getElementById("forecast-aside");
+    if (aside) aside.textContent = `${forecast[0].count} due today · ${week} this week · ${total} in 30 days`;
+
     const list = el("ol", {
       className: "forecast-bars",
       "aria-label": `Reviews due over the next 30 days: ${total} in total.`
@@ -350,19 +463,29 @@
       const label = index === 0 ? "Today" : index === 1 ? "Tomorrow" : formatDate(item.day);
       const bar = el("span", { className: "forecast-bar", "aria-hidden": "true" });
       bar.style.height = `${Math.round((item.count / max) * 100)}%`;
-      list.append(el("li", { className: "forecast-day", title: `${label}: ${item.count} due` }, [
+      const classes = ["forecast-day"];
+      if (index === 0) classes.push("is-today");
+      if (item.count === 0) classes.push("is-zero");
+      list.append(el("li", { className: classes.join(" "), title: `${label}: ${item.count} due` }, [
         el("span", { className: "forecast-count", text: item.count ? String(item.count) : "" }),
         bar,
         el("span", { className: "sr-only", text: `${label}: ${item.count} due` })
       ]));
     });
-    const week = forecast.slice(0, 7).reduce((sum, item) => sum + item.count, 0);
-    root.replaceChildren(
-      el("p", { className: "section-note", text: `${forecast[0].count} due today · ${week} this week · ${total} in 30 days` }),
-      list
-    );
+
+    // Day axis below the bars: "Today" then a short date roughly weekly.
+    const axis = el("div", { className: "forecast-axis", "aria-hidden": "true" });
+    forecast.forEach((item, index) => {
+      let text = "";
+      if (index === 0) text = "Today";
+      else if (index % 7 === 6) text = formatShortDate(item.day);
+      axis.append(el("span", { text }));
+    });
+
+    root.replaceChildren(list, axis);
   }
 
+  // ── Breakdown ───────────────────────────────────────────────
   function renderBreakdownTable(caption, map, order) {
     const keys = Object.keys(map).sort((left, right) => {
       const a = order.indexOf(left);
@@ -401,11 +524,11 @@
     root.replaceChildren(...children);
   }
 
+  // ── Rest days ───────────────────────────────────────────────
   function renderRestDays(root, mask) {
     const order = [1, 2, 3, 4, 5, 6, 0];
     const fieldset = el("fieldset", { className: "rest-days" }, [
-      el("legend", { text: "Rest days" }),
-      el("p", { className: "section-note", text: "A rest day doesn't count towards your streak and doesn't break it. Changes apply from today." })
+      el("legend", { className: "sr-only", text: "Rest days" })
     ]);
     const row = el("div", { className: "rest-day-row" });
     for (const weekday of order) {
@@ -424,30 +547,38 @@
       if (input.checked) mask |= 1 << Number(input.value);
     });
     await activity().setRestDays(mask);
+    showSaved("rest-days-saved");
   }
 
+  // ── Main render (with error handling) ───────────────────────
   async function render() {
-    const now = new Date();
-    const data = await loadData();
-    const view = {
-      ...data,
-      heatmap: computeHeatmap(data.activity, now),
-      forecast: computeForecast(data.entries, data.meta, now),
-      retention: computeRetention(data.meta, now),
-      known: computeKnown(data.entries, data.meta, now),
-      averageTime: computeAverageTime(data.meta, now),
-      breakdown: computeBreakdown(data.entries, data.meta, data.lexicon, now)
-    };
-    renderSummary(document.getElementById("stats-summary"), view, now);
-    renderHeatmap(document.getElementById("stats-heatmap"), view.heatmap);
-    renderForecast(document.getElementById("stats-forecast"), view.forecast);
-    renderBreakdown(document.getElementById("stats-breakdown"), view.breakdown);
-    const restRoot = document.getElementById("stats-rest-days");
-    // Don't redraw the checkboxes under the learner's pointer.
-    if (!restRoot.contains(document.activeElement)) renderRestDays(restRoot, view.heatmap.info.restMask);
-    const status = document.getElementById("stats-status");
-    if (status) status.textContent = `${data.entries.length} saved words`;
-    return view;
+    try {
+      const now = new Date();
+      const data = await loadData();
+      const view = {
+        ...data,
+        heatmap: computeHeatmap(data.activity, now),
+        forecast: computeForecast(data.entries, data.meta, now),
+        retention: computeRetention(data.meta, now),
+        known: computeKnown(data.entries, data.meta, now),
+        averageTime: computeAverageTime(data.meta, now),
+        breakdown: computeBreakdown(data.entries, data.meta, data.lexicon, now)
+      };
+      renderSummary(document.getElementById("stats-summary"), view, now);
+      renderHeatmap(document.getElementById("stats-heatmap"), view.heatmap);
+      renderForecast(document.getElementById("stats-forecast"), view.forecast);
+      renderBreakdown(document.getElementById("stats-breakdown"), view.breakdown);
+      const restRoot = document.getElementById("stats-rest-days");
+      // Don't redraw the checkboxes under the learner's pointer.
+      if (!restRoot.contains(document.activeElement)) renderRestDays(restRoot, view.heatmap.info.restMask);
+      hideError();
+      const status = document.getElementById("stats-status");
+      if (status) status.textContent = `${data.entries.length} saved words`;
+      return view;
+    } catch (error) {
+      showError(error);
+      return null;
+    }
   }
 
   let renderTimer = null;
@@ -477,9 +608,16 @@
     document.getElementById("open-preview")?.addEventListener("click", () => {
       chrome.tabs.create({ url: chrome.runtime.getURL("pages/preview.html") });
     });
+    document.getElementById("error-retry")?.addEventListener("click", () => {
+      render();
+    });
+    document.getElementById("error-open-vault")?.addEventListener("click", () => {
+      chrome.tabs.create({ url: chrome.runtime.getURL("pages/preview.html") });
+    });
     chrome.storage?.onChanged?.addListener?.((changes, areaName) => {
       if (areaName !== "local") return;
       const keys = Object.keys(changes || {});
+      if (keys.includes(REMINDERS_KEY)) showSaved("reminder-saved");
       if (keys.some((key) => key === "lodVault.entries" || key === "lodVault.flashcardMeta"
         || key === activity().ACTIVITY_KEY || key.startsWith(LEXICON_PREFIX))) {
         scheduleRender();
@@ -498,7 +636,6 @@
     computeBreakdown,
     computeHeatmap,
     posGroup,
-    levelOf,
     readLexicon,
     render,
     init

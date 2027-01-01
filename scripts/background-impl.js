@@ -13,6 +13,7 @@ const LENS_SCRIPT_FILES = [
   "scripts/store-core.js",
   "scripts/entry-presenter.js",
   "scripts/shared.js",
+  "scripts/inpage-ui.js",
   "scripts/lens-lookup.js",
   "scripts/lens-session.js",
   "scripts/lens-render.js",
@@ -22,8 +23,9 @@ const LENS_SCRIPT_FILES = [
   "scripts/lens-runtime.js"
 ];
 const SELECTION_TRIGGER_SCRIPT_ID = "lodvault-selection-trigger";
-const SELECTION_TRIGGER_SCRIPT_FILES = ["scripts/selection-trigger.js"];
-const SELECTION_TRIGGER_STYLE_FILES = ["styles/selection-trigger.css"];
+const SELECTION_TRIGGER_SCRIPT_FILES = ["scripts/inpage-ui.js", "scripts/selection-trigger.js"];
+const SELECTION_TRIGGER_STYLE_FILES = ["styles/inpage-tokens.css", "styles/selection-trigger.css"];
+const LENS_STYLE_FILES = ["styles/inpage-tokens.css", "styles/lens-overlay.css"];
 const SELECTION_TRIGGER_CONTRACT = "1";
 const STORE_MUTATION_MESSAGE_TYPE = LodVaultStore.STORE_MUTATION_MESSAGE_TYPE;
 const DUE_BADGE_ALARM = "lodvault-due-badge";
@@ -374,7 +376,7 @@ async function ensureLensOverlayInjected(tabId) {
 
   await chrome.scripting.insertCSS?.({
     target: { tabId },
-    files: ["styles/lens-overlay.css"]
+    files: LENS_STYLE_FILES
   }).catch(() => {});
 
   await chrome.scripting.executeScript({
@@ -457,18 +459,19 @@ async function openLensOverlay(tabId, selectionText = "", { tabUrl = "", request
   });
 }
 
-function registerContextMenus() {
+async function registerContextMenus() {
   if (!chrome.contextMenus?.create) return;
 
-  chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({
+  try {
+    await chrome.contextMenus.removeAll();
+    await chrome.contextMenus.create({
       id: LENS_CONTEXT_MENU_ID,
       title: "Translate with LODVault",
       contexts: ["selection"]
-    }, () => {
-      void chrome.runtime?.lastError;
     });
-  });
+  } catch {
+    // Ignore context menu registration failures (e.g. duplicate id).
+  }
 }
 
 async function reloadLodTabs() {
@@ -564,7 +567,7 @@ chrome.alarms?.onAlarm?.addListener((alarm) => {
 
 chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason === "update" || details.reason === "install") {
-    registerContextMenus();
+    void registerContextMenus();
     reloadLodTabs();
     void syncSelectionTriggerRegistration();
     syncCoordinator.handleInstalled("onInstalled");
@@ -575,7 +578,7 @@ chrome.runtime.onInstalled.addListener((details) => {
 });
 
 chrome.runtime.onStartup?.addListener(() => {
-  registerContextMenus();
+  void registerContextMenus();
   void syncSelectionTriggerRegistration();
   syncCoordinator.handleStartup("onStartup");
   repairDamagedHistoryEntries();
@@ -660,7 +663,7 @@ chrome.storage.onChanged?.addListener((changes, areaName) => {
 
 scheduleHistoryHydrationResume(50);
 scheduleLexiconReconcile();
-registerContextMenus();
+void registerContextMenus();
 void syncSelectionTriggerRegistration();
 scheduleDueBadgeRefresh();
 void refreshToolbarBadge();

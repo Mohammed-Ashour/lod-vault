@@ -1,0 +1,6 @@
+/* Demo-only exercise styles belong in this file. None remain: every rule
+   it once held (the which-meaning list, the lexicon meaning card and the
+   leech panel) styles views that scripts/flashcards-exercises.js ships,
+   so they moved back to styles/flashcards-exercises.css — which
+   docs/demo/exercises.html already links. Shared demo layout rules live
+   in demo.css. */

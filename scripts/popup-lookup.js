@@ -1,6 +1,6 @@
 (() => {
   function createLookupModule(ctx) {
-    const { store, state } = ctx;
+    const { store, state, icons } = ctx;
     const lookup = globalThis.LodVaultLensLookup;
     const RESULT_LIMIT = 20;
     let query = "";
@@ -29,16 +29,16 @@
 
     function saveMarkup(result) {
       const saved = savedEntry(result.id);
-      return `<button type="button" class="toggle-pill toggle-fav" data-list="favorite" data-action="${saved ? "favorite" : "save"}" data-id="${escape(result.id)}" aria-pressed="false" aria-label="Favorite ${escape(result.word)}"><span class="toggle-pill-icon">☆</span>Favorite</button><button type="button" class="toggle-pill toggle-study" data-list="study" data-action="study" data-id="${escape(result.id)}" aria-pressed="false" aria-label="Study ${escape(result.word)}"><span class="toggle-pill-icon">○</span>Study</button><span class="lookup-saved${saved ? "" : " is-hidden"}">In vault</span>`;
+      return `<button type="button" class="toggle-pill toggle-fav" data-list="favorite" data-action="${saved ? "favorite" : "save"}" data-id="${escape(result.id)}" aria-pressed="false" aria-label="Favorite ${escape(result.word)}">${icons.pillMarkup("favorite", false)}Favorite</button><button type="button" class="toggle-pill toggle-study" data-list="study" data-action="study" data-id="${escape(result.id)}" aria-pressed="false" aria-label="Study ${escape(result.word)}">${icons.pillMarkup("study", false)}Study</button><span class="lookup-saved${saved ? "" : " is-hidden"}">In vault</span>`;
     }
 
     function resultMarkup(result) {
       const translations = Object.entries(result.translations || {}).filter(([, value]) => value);
       return `<article class="lookup-result" data-id="${escape(result.id)}">
-        <div class="lookup-result-head"><div class="lookup-word"><a class="word-link" href="${escape(result.url)}" target="_blank" rel="noopener noreferrer" lang="lb">${escape(result.word)}</a><p class="item-meta">${escape(result.pos)}</p></div></div>
+        <div class="lookup-result-head"><div class="lookup-word word-item-head"><a class="word-link" href="${escape(result.url)}" target="_blank" rel="noopener noreferrer" lang="lb">${escape(result.word)}</a>${result.pos ? `<span class="word-pos">${escape(result.pos)}</span>` : ""}</div></div>
         <div class="lookup-save-area">${saveMarkup(result)}</div>
         ${translations.length ? `<div class="lookup-match-translations">${translations.map(([lang, text]) => `<p><span class="meaning-label">${escape(lang.toUpperCase())}</span><span lang="${escape(lang)}">${escape(text)}</span></p>`).join("")}</div>` : '<p class="lookup-source-label">Luxembourgish entry · LOD dictionary</p>'}
-        <details class="lookup-details"><summary>Translations, example & note</summary><div class="lookup-entry-body"></div></details>
+        <details class="lookup-details"><summary><span class="disclosure-chevron" aria-hidden="true"><span data-icon="chevron-right" data-icon-size="sm"></span></span>Translations, example & note</summary><div class="lookup-entry-body"></div></details>
       </article>`;
     }
 
@@ -69,9 +69,11 @@
       } else if (!results.length) {
         markup = `<div class="empty-state lookup-state"><h3>No dictionary matches</h3><p>No results for "${escape(query.trim())}". Try another spelling${language === "all" ? "." : " or search all languages."}</p>${language === "all" ? "" : '<button type="button" class="btn-ghost" data-action="all-languages">Search all languages</button>'}<a class="lookup-lod-link" href="${escape(lookup.buildSearchPageUrl(query, language === "all" ? "lb" : language))}" target="_blank" rel="noopener noreferrer">Open search on LOD</a></div>`;
       } else {
-        markup = `<p class="lookup-results-label">LOD dictionary <span>${total} match${total === 1 ? "" : "es"}</span></p>${results.map(resultMarkup).join("")}${total > RESULT_LIMIT ? `<p class="list-overflow">Showing ${RESULT_LIMIT} of ${total} matches. Refine your search to narrow down.</p>` : ""}`;
+        // The match count lives once, in the meta row above the scroller.
+        markup = `${results.map(resultMarkup).join("")}${total > RESULT_LIMIT ? `<p class="list-overflow">Showing ${RESULT_LIMIT} of ${total} matches. Refine your search to narrow down.</p>` : ""}`;
       }
       store.setHtml(elements.results, markup);
+      icons.hydrate(elements.results);
       refreshSavedState();
     }
 
@@ -197,6 +199,7 @@
         const entry = await getFullEntry(result);
         if (destroyed || !body.isConnected) return;
         store.setHtml(body, detailMarkup(entry));
+        icons.hydrate(body);
         body.dataset.loaded = "true";
         refreshSavedState();
       } catch {
@@ -229,7 +232,7 @@
           button.disabled = pending.has(result.id);
           button.classList.toggle("is-active", enabled);
           button.setAttribute("aria-pressed", String(enabled));
-          button.querySelector(".toggle-pill-icon").textContent = list === "favorite" ? enabled ? "★" : "☆" : enabled ? "●" : "○";
+          icons.pill(button, list, enabled);
         }
         const note = row.querySelector(".note-input");
         if (note) {
@@ -393,7 +396,22 @@
       elements.results?.removeEventListener("focusout", ctx.list.onSavedListFocusOut);
     }
 
-    return { init, destroy, onInput, refreshSavedState };
+    // Switch to My vault with no search filter so the current word's row is
+    // visible when jumping to it from Today. Search LOD hides the vault
+    // panel, and a vault query can filter the current word out.
+    function resetToVault() {
+      const hadQuery = state.searchQuery.trim().length > 0;
+      state.searchQuery = "";
+      if (state.searchSource === "lod") {
+        setSource("vault");
+      } else if (hadQuery && elements.input) {
+        elements.input.value = "";
+        elements.status.textContent = ctx.list.formatSearchStatus(state.savedEntries.length, state.savedEntries.length);
+      }
+      ctx.list.renderList();
+    }
+
+    return { init, destroy, onInput, refreshSavedState, resetToVault };
   }
 
   globalThis.LodVaultPopupLookup = { create: createLookupModule };

@@ -149,6 +149,8 @@
     });
 
     document.documentElement.appendChild(button);
+    // Follow the user's LODVault theme choice, not just the OS preference.
+    globalThis.LodVaultInpageUi?.bindTheme?.(button);
     return button;
   }
 

@@ -264,7 +264,6 @@
     normalizeTime,
     normalizeReminderSettings,
     getReminderSettings,
-    saveReminderSettings,
     nextReminderTime,
     estimateMinutes,
     buildReminderMessage,

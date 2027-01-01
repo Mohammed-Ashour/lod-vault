@@ -462,7 +462,6 @@
     LEVEL_PREFIX,
     cleanTag,
     normalizeFilter,
-    normalizeOrg,
     mergeOrg,
     buildSyncValue,
     syncStatus,
@@ -478,8 +477,6 @@
     deleteDeck,
     listDecks,
     posGroup,
-    genderOf,
-    levelsOf,
     matchesFilter,
     describeFilter,
     readLexicon,
@@ -487,8 +484,6 @@
     isDeckValue,
     labelFor,
     filterEntries,
-    deckOptions,
-    populateSelect,
     attach
   };
 })();

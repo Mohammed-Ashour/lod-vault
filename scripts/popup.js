@@ -33,7 +33,19 @@ document.addEventListener("DOMContentLoaded", () => {
     next.focus();
   });
 
-  showPane(tabs?.querySelector(".is-active")?.dataset.pane || "words");
+  // The open word on Today points to its full row in Words.
+  document.getElementById("today-current-show")?.addEventListener("click", () => {
+    showPane("words");
+    // Search LOD hides the vault panel and a vault query can filter the
+    // current word out; reset both so the row is actually visible.
+    popupApp.lookup.resetToVault();
+    document.getElementById("words-tab")?.focus();
+    document.getElementById("current-page-card")?.scrollIntoView?.({ block: "nearest" });
+  });
+
+  // The popup opens on Today: the day's review comes first. The last tab is
+  // not persisted.
+  showPane(tabs?.querySelector(".is-active")?.dataset.pane || "today");
 }, { once: true });
 
 window.addEventListener("unload", () => popupApp.destroy());

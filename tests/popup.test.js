@@ -31,9 +31,11 @@ test("popup paints local words before reading remote sync status", async () => {
 
   try {
     const document = dom.window.document;
-    assert.equal(document.getElementById("words-pane").classList.contains("is-active"), true);
+    // The popup opens on Today; local words are already painted in the Words pane.
+    assert.equal(document.getElementById("today-pane").classList.contains("is-active"), true);
+    assert.equal(document.getElementById("words-pane").classList.contains("is-active"), false);
     assert.equal(document.getElementById("stats-pane").classList.contains("is-active"), false);
-    assert.equal(document.getElementById("words-tab").getAttribute("aria-selected"), "true");
+    assert.equal(document.getElementById("today-tab").getAttribute("aria-selected"), "true");
     assert.equal(document.querySelectorAll(".saved-item").length, 2);
     assert.equal(syncReads, 0);
 
@@ -100,12 +102,34 @@ test("popup announces Favorite and Study membership changes", async () => {
     }
   });
 
-  dom.window.document.querySelector('[data-action="toggle-favorite"]').click();
+  const doc = dom.window.document;
+  const favoriteIcon = doc.querySelector('[data-action="toggle-favorite"] .toggle-pill-icon svg');
+  assert.ok(favoriteIcon?.classList.contains("i-star"), "Favorite pill shows the star icon");
+  assert.equal(favoriteIcon.classList.contains("is-filled"), false, "Inactive star is an outline");
+  assert.ok(doc.querySelector('[data-action="toggle-study"] svg.i-plus'), "Inactive Study pill shows plus");
+  const deleteButton = doc.querySelector('[data-action="remove"]');
+  assert.ok(deleteButton.querySelector("svg.i-trash"), "Delete shows the trash icon");
+  assert.equal(deleteButton.getAttribute("aria-label"), "Delete Word 1");
+  assert.equal(doc.querySelector('[data-action="toggle-favorite"]').textContent.trim(), "Favorite");
+
+  doc.querySelector('[data-action="toggle-favorite"]').click();
   await new Promise((resolve) => setTimeout(resolve, 0));
 
-  const feedback = dom.window.document.getElementById("action-feedback");
+  const feedback = doc.getElementById("action-feedback");
   assert.equal(feedback.classList.contains("is-hidden"), false);
   assert.match(feedback.textContent, /Added Word 1 to Favorites/);
+});
+
+test("popup pills show filled star and check for active Favorite and Study", async () => {
+  const entries = makeEntries(1);
+  entries[0].favorite = true;
+  entries[0].study = true;
+  const { dom } = await loadPopupScript({ entries });
+  const doc = dom.window.document;
+  assert.ok(doc.querySelector('[data-action="toggle-favorite"].is-active svg.i-star.is-filled'), "Active star is filled");
+  assert.ok(doc.querySelector('[data-action="toggle-study"].is-active svg.i-check'), "Active Study shows check");
+  assert.ok(doc.querySelector(".saved-item .meaning-toggle-arrow svg.i-chevron-right") || !doc.querySelector(".saved-item .meaning-toggle"), "Meaning toggle uses the chevron icon");
+  assert.equal(doc.querySelector(".saved-item .meaning-toggle-arrow")?.textContent.trim() || "", "");
 });
 
 test("popup deletion offers Undo and restores the complete entry", async () => {
@@ -156,17 +180,18 @@ test("popup highlights portable backup state, shows the Never chip, and removes 
   const portableCard = dom.window.document.getElementById("portable-backup-card");
   const portableChip = dom.window.document.getElementById("portable-backup-chip");
   const portableStatus = dom.window.document.getElementById("portable-backup-status");
-  const backupNowButton = dom.window.document.getElementById("portable-backup-now");
 
-  assert.equal(exportButton.textContent.trim(), "Backup JSON");
-  assert.equal(importButton.textContent.trim(), "Restore JSON");
+  assert.equal(exportButton.textContent.trim(), "Back up now");
+  assert.equal(importButton.textContent.trim(), "Restore JSON…");
   assert.equal(dom.window.document.getElementById("backup-section"), null);
   assert.equal(dom.window.document.getElementById("create-backup"), null);
+  assert.equal(dom.window.document.getElementById("portable-backup-now"), null);
   assert.match(portableStatus.textContent, /No backup created yet/i);
   assert.equal(portableCard.classList.contains("is-warning"), true);
   assert.equal(portableChip.textContent.trim(), "Never");
   assert.equal(portableChip.classList.contains("is-warning"), true);
-  assert.equal(backupNowButton.classList.contains("is-hidden"), false);
+  // With no backup yet, the export button is the primary "Back up now" action.
+  assert.equal(exportButton.classList.contains("btn-primary"), true);
 });
 
 test("popup updates portable backup status after Backup JSON runs", async () => {
@@ -198,7 +223,7 @@ test("popup updates portable backup status after Backup JSON runs", async () => 
   const portableCard = dom.window.document.getElementById("portable-backup-card");
   const portableChip = dom.window.document.getElementById("portable-backup-chip");
   const portableStatus = dom.window.document.getElementById("portable-backup-status");
-  const backupNowButton = dom.window.document.getElementById("portable-backup-now");
+  const exportButton = dom.window.document.getElementById("export-json");
   assert.equal(downloadCalls.length, 1);
   assert.match(downloadCalls[0].filename, /lodvault-export-\d{4}-\d{2}-\d{2}\.json/);
   assert.equal(downloadCalls[0].mimeType, "application/json");
@@ -209,7 +234,9 @@ test("popup updates portable backup status after Backup JSON runs", async () => 
   assert.equal(portableCard.classList.contains("is-success"), true);
   assert.equal(portableChip.textContent.trim(), "Up to date");
   assert.equal(portableChip.classList.contains("is-success"), true);
-  assert.equal(backupNowButton.classList.contains("is-hidden"), true);
+  // Up to date: the export button returns to a quiet secondary action.
+  assert.equal(exportButton.classList.contains("btn-primary"), false);
+  assert.equal(exportButton.classList.contains("btn-ghost"), true);
 });
 
 test("popup JSON backup includes flashcard review metadata", async () => {
@@ -248,13 +275,6 @@ test("popup JSON backup includes flashcard review metadata", async () => {
   assert.equal(parsed.flashcardMeta.WORD1.dueAt, "2026-07-09T10:00:00.000Z");
 });
 
-function selectRestoreFile(dom, content) {
-  const fileInput = dom.window.document.getElementById("import-json-file");
-  const file = { name: "lodvault-export.json", text: async () => content };
-  Object.defineProperty(fileInput, "files", { value: [file], configurable: true });
-  fileInput.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
-}
-
 function flush() {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
@@ -264,207 +284,6 @@ async function openStats(dom) {
   await flush();
   await flush();
 }
-
-test("popup previews a JSON restore and only merges on confirm", async () => {
-  const importCalls = [];
-  const { dom } = await loadPopupScript({
-    entries: makeEntries(1),
-    storeOverrides: {
-      async previewJsonImport() {
-        return {
-          exportedAt: "2026-07-01T10:00:00.000Z",
-          entryCount: 1,
-          skippedCount: 0,
-          newIds: ["WORD2"],
-          mergeIds: [],
-          restoreIds: [],
-          settings: { autoMode: true, syncLanguages: ["en", "fr", "de"] },
-          hasFlashcardMeta: true,
-          flashcardCount: 1
-        };
-      },
-      async importJson(text) {
-        importCalls.push(text);
-        return { imported: 1, total: 2, newCount: 1, mergeCount: 0, restoreCount: 0 };
-      }
-    }
-  });
-
-  const preview = dom.window.document.getElementById("restore-preview");
-  const summary = dom.window.document.getElementById("restore-preview-summary");
-  const details = dom.window.document.getElementById("restore-preview-details");
-  const chip = dom.window.document.getElementById("restore-preview-chip");
-
-  selectRestoreFile(dom, "{}");
-  await flush();
-
-  // Selecting a file must never merge on its own.
-  assert.equal(importCalls.length, 0);
-  assert.equal(preview.classList.contains("is-hidden"), false);
-  assert.equal(dom.window.document.getElementById("restore-preview-title").textContent, "Backup from 2026-07-01T10:00:00.000Z");
-  assert.match(summary.textContent, /1 valid word in this backup/);
-  assert.match(summary.textContent, /never removes words/);
-  const lines = Array.from(details.querySelectorAll("li")).map((li) => li.textContent);
-  assert.ok(lines.some((line) => line.includes("1 new word will be added")));
-  assert.ok(lines.some((line) => line.includes("Will restore settings: auto mode on · sync languages: en, fr, de")));
-  assert.ok(lines.some((line) => line.includes("Includes flashcard review progress (1 word)")));
-  assert.equal(chip.textContent.trim(), "Review");
-
-  dom.window.document.getElementById("restore-confirm").click();
-  await flush();
-
-  assert.equal(importCalls.length, 1);
-  assert.equal(importCalls[0], "{}");
-  assert.equal(chip.textContent.trim(), "Merged");
-  assert.equal(chip.classList.contains("is-success"), true);
-  assert.match(summary.textContent, /Imported 1 word \(1 new\)/);
-  assert.equal(dom.window.document.getElementById("restore-confirm").classList.contains("is-hidden"), true);
-  assert.equal(dom.window.document.getElementById("restore-cancel").textContent, "Close");
-  assert.match(dom.window.document.getElementById("search-status").textContent, /Imported 1 word\. Settings restored\. Review progress merged/);
-});
-
-test("popup completed summary uses the actual merge counts when they differ from the preview", async () => {
-  const { dom } = await loadPopupScript({
-    entries: makeEntries(1),
-    storeOverrides: {
-      async previewJsonImport() {
-        return {
-          exportedAt: "",
-          entryCount: 1,
-          skippedCount: 0,
-          newIds: ["WORD2"],
-          mergeIds: [],
-          restoreIds: [],
-          settings: null,
-          hasFlashcardMeta: false,
-          flashcardCount: 0
-        };
-      },
-      async importJson() {
-        // The vault changed between preview and merge: the word already exists.
-        return { imported: 1, total: 2, newCount: 0, mergeCount: 1, restoreCount: 0 };
-      }
-    }
-  });
-
-  const summary = dom.window.document.getElementById("restore-preview-summary");
-  selectRestoreFile(dom, "{}");
-  await flush();
-
-  dom.window.document.getElementById("restore-confirm").click();
-  await flush();
-
-  assert.match(summary.textContent, /Imported 1 word \(1 merged\)/);
-  const lines = Array.from(dom.window.document.getElementById("restore-preview-details").querySelectorAll("li")).map((li) => li.textContent);
-  assert.ok(lines.some((line) => /nothing in your vault was removed/i.test(line)));
-});
-
-test("popup reports a successful merge even when the post-commit refresh fails", async () => {
-  let failRefreshes = false;
-  const importCalls = [];
-  const { dom } = await loadPopupScript({
-    entries: makeEntries(1),
-    storeOverrides: {
-      async previewJsonImport() {
-        return {
-          exportedAt: "",
-          entryCount: 1,
-          skippedCount: 0,
-          newIds: ["WORD2"],
-          mergeIds: [],
-          restoreIds: [],
-          settings: null,
-          hasFlashcardMeta: false,
-          flashcardCount: 0
-        };
-      },
-      async importJson(text) {
-        importCalls.push(text);
-        return { imported: 1, total: 2, newCount: 1, mergeCount: 0, restoreCount: 0 };
-      },
-      async getEntries() {
-        if (failRefreshes) {
-          throw new Error("storage unavailable");
-        }
-        return makeEntries(1);
-      }
-    }
-  });
-
-  const preview = dom.window.document.getElementById("restore-preview");
-  const summary = dom.window.document.getElementById("restore-preview-summary");
-  const chip = dom.window.document.getElementById("restore-preview-chip");
-  const searchStatus = dom.window.document.getElementById("search-status");
-
-  selectRestoreFile(dom, "{}");
-  await flush();
-  assert.equal(preview.classList.contains("is-hidden"), false);
-
-  // The vault merge succeeds, but the follow-up list refresh fails.
-  failRefreshes = true;
-  dom.window.document.getElementById("restore-confirm").click();
-  await flush();
-
-  assert.equal(importCalls.length, 1);
-  assert.equal(chip.textContent.trim(), "Merged");
-  assert.match(summary.textContent, /Imported 1 word \(1 new\)/);
-  assert.match(searchStatus.textContent, /Imported 1 word\./);
-  assert.doesNotMatch(searchStatus.textContent, /Could not import/);
-  assert.equal(dom.window.document.getElementById("restore-confirm").classList.contains("is-hidden"), true);
-});
-
-test("popup restore preview can be cancelled without merging", async () => {
-  const importCalls = [];
-  const { dom } = await loadPopupScript({
-    entries: makeEntries(1),
-    storeOverrides: {
-      async previewJsonImport() {
-        return { exportedAt: "", entryCount: 0, skippedCount: 0, newIds: [], mergeIds: [], restoreIds: [], settings: null, hasFlashcardMeta: false, flashcardCount: 0 };
-      },
-      async importJson() {
-        importCalls.push(1);
-        return { imported: 0, total: 1 };
-      }
-    }
-  });
-
-  const preview = dom.window.document.getElementById("restore-preview");
-  selectRestoreFile(dom, "{}");
-  await flush();
-  assert.equal(preview.classList.contains("is-hidden"), false);
-
-  dom.window.document.getElementById("restore-cancel").click();
-
-  assert.equal(importCalls.length, 0);
-  assert.equal(preview.classList.contains("is-hidden"), true);
-  assert.match(dom.window.document.getElementById("action-feedback").textContent, /Restore cancelled/);
-});
-
-test("popup shows an error for an invalid backup file and leaves the vault untouched", async () => {
-  const importCalls = [];
-  const { dom } = await loadPopupScript({
-    entries: makeEntries(1),
-    storeOverrides: {
-      async previewJsonImport() {
-        throw new Error("This JSON file is not a LODVault export.");
-      },
-      async importJson() {
-        importCalls.push(1);
-        return { imported: 1, total: 2 };
-      }
-    }
-  });
-
-  const preview = dom.window.document.getElementById("restore-preview");
-  const searchStatus = dom.window.document.getElementById("search-status");
-  selectRestoreFile(dom, "{}");
-  await flush();
-
-  assert.equal(importCalls.length, 0);
-  assert.equal(preview.classList.contains("is-hidden"), true);
-  assert.match(searchStatus.textContent, /not a LODVault export/);
-  assert.equal(searchStatus.classList.contains("is-error"), true);
-});
 
 test("popup shows the Needs backup chip and one-click Backup now action when the vault changed after the last backup", async () => {
   const downloadCalls = [];
@@ -490,15 +309,16 @@ test("popup shows the Needs backup chip and one-click Backup now action when the
   const portableCard = dom.window.document.getElementById("portable-backup-card");
   const portableChip = dom.window.document.getElementById("portable-backup-chip");
   const portableStatus = dom.window.document.getElementById("portable-backup-status");
-  const backupNowButton = dom.window.document.getElementById("portable-backup-now");
+  const exportButton = dom.window.document.getElementById("export-json");
 
   assert.equal(portableCard.classList.contains("is-warning"), true);
   assert.equal(portableChip.textContent.trim(), "Needs backup");
   assert.equal(portableChip.classList.contains("is-warning"), true);
-  assert.equal(backupNowButton.classList.contains("is-hidden"), false);
+  // The export button is the one-click "Back up now" primary action.
+  assert.equal(exportButton.classList.contains("btn-primary"), true);
   assert.match(portableStatus.textContent, /Newer local changes are not included yet/i);
 
-  backupNowButton.click();
+  exportButton.click();
   await new Promise((resolve) => setTimeout(resolve, 0));
 
   assert.equal(downloadCalls.length, 1);
@@ -1033,6 +853,15 @@ test("popup Study cards opens the plain flashcards page when nothing is due", as
   assert.equal(createdTabs[0], "chrome-extension://test/pages/flashcards.html");
 });
 
+test("popup Restore JSON button opens the import page in a new tab", async () => {
+  const { dom, createdTabs } = await loadPopupScript({ entries: makeEntries(1) });
+
+  dom.window.document.getElementById("import-json").click();
+
+  assert.equal(createdTabs.length, 1);
+  assert.equal(createdTabs[0], "chrome-extension://test/pages/import.html");
+});
+
 test("popup refreshes the study banner on flashcard-meta storage changes", async () => {
   const entries = makeEntries(2);
   const flashcardMeta = makeFlashcardMeta(["WORD1"], []);
@@ -1067,29 +896,34 @@ test("popup marks a portable backup stale when review progress moved past the ex
     }
   });
 
-  const warning = dom.window.document.getElementById("backup-warning");
-  const warningMessage = dom.window.document.getElementById("backup-warning-message");
-
-  assert.equal(warning.classList.contains("is-hidden"), false);
-  assert.equal(warningMessage.textContent, "Portable backup is outdated");
+  // The standalone backup warning was consolidated into the backup card.
+  assert.equal(dom.window.document.getElementById("backup-warning"), null);
 
   const portableCard = dom.window.document.getElementById("portable-backup-card");
+  const portableChip = dom.window.document.getElementById("portable-backup-chip");
+  const portableStatus = dom.window.document.getElementById("portable-backup-status");
+
   assert.equal(portableCard.classList.contains("is-warning"), true);
+  assert.equal(portableChip.textContent.trim(), "Needs backup");
+  assert.equal(portableChip.classList.contains("is-warning"), true);
+  assert.match(portableStatus.textContent, /Newer local changes are not included yet/i);
 });
 
-test("popup keeps data controls behind the Data & settings disclosure", async () => {
+test("popup keeps data controls in the Data tab, separate from learner actions", async () => {
   const { dom } = await loadPopupScript({ entries: makeEntries(1) });
   const document = dom.window.document;
 
-  const details = document.getElementById("data-settings");
+  // The old <details> disclosure was replaced by the Data tab.
+  assert.equal(document.getElementById("data-settings"), null);
+
+  const statsPane = document.getElementById("stats-pane");
+  const wordsPane = document.getElementById("words-pane");
+  const todayPane = document.getElementById("today-pane");
   const syncRow = document.querySelector(".sync-row");
   const currentCard = document.getElementById("current-page-card");
   const studyCard = document.getElementById("study-card");
 
-  // Closed by default: one deliberate action (opening the disclosure) away.
-  assert.equal(details.open, false);
-
-  // Sync, backup, restore, history import and exports live inside it.
+  // Sync, backup, restore, history import and exports live in the Data tab.
   for (const id of [
     "sync-language-chips",
     "export-json",
@@ -1097,28 +931,27 @@ test("popup keeps data controls behind the Data & settings disclosure", async ()
     "import-browser-history",
     "export-html",
     "export-anki",
-    "portable-backup-card",
-    "restore-preview"
+    "portable-backup-card"
   ]) {
-    assert.ok(details.contains(document.getElementById(id)), `${id} should be inside the disclosure`);
+    assert.ok(statsPane.contains(document.getElementById(id)), `${id} should be inside the Data tab`);
+    assert.equal(wordsPane.contains(document.getElementById(id)), false, `${id} should not be in Words`);
+    assert.equal(todayPane.contains(document.getElementById(id)), false, `${id} should not be in Today`);
   }
-  assert.ok(details.contains(syncRow));
+  assert.ok(statsPane.contains(syncRow));
 
-  // Header navigation stays direct; the visible Stats & data tab makes a
+  // Header navigation stays direct; the visible Data tab makes a
   // duplicate settings gear unnecessary.
   assert.ok(document.querySelector(".popup-head .theme-btn"), "theme button lives in the header");
   assert.ok(document.querySelector(".popup-head #open-flashcards"));
   assert.ok(document.querySelector(".popup-head #open-preview"));
   assert.equal(document.getElementById("open-settings"), null);
-  assert.ok(document.getElementById("stats-pane").contains(document.getElementById("backup-warning")));
-  assert.equal(document.getElementById("words-pane").contains(document.getElementById("backup-warning")), false);
 
   // Learner actions come before data management in the tab order.
-  assert.ok(currentCard.compareDocumentPosition(details) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
-  assert.ok(studyCard.compareDocumentPosition(details) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.ok(currentCard.compareDocumentPosition(statsPane) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.ok(studyCard.compareDocumentPosition(statsPane) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
 });
 
-test("popup backup warning stays visible and actionable while a backup is needed", async () => {
+test("popup backup card stays visible and actionable while a backup is needed", async () => {
   const downloadCalls = [];
   const { dom } = await loadPopupScript({
     entries: makeEntries(1),
@@ -1130,21 +963,28 @@ test("popup backup warning stays visible and actionable while a backup is needed
     }
   });
 
-  const warning = dom.window.document.getElementById("backup-warning");
-  const warningMessage = dom.window.document.getElementById("backup-warning-message");
-  const warningAction = dom.window.document.getElementById("backup-warning-action");
+  // The standalone backup warning was consolidated into the backup card.
+  assert.equal(dom.window.document.getElementById("backup-warning"), null);
 
-  assert.equal(warning.classList.contains("is-hidden"), false);
-  assert.equal(warningMessage.textContent, "No portable backup yet");
+  const portableCard = dom.window.document.getElementById("portable-backup-card");
+  const portableChip = dom.window.document.getElementById("portable-backup-chip");
+  const portableStatus = dom.window.document.getElementById("portable-backup-status");
+  const exportButton = dom.window.document.getElementById("export-json");
 
-  warningAction.click();
+  assert.equal(portableCard.classList.contains("is-warning"), true);
+  assert.equal(portableChip.textContent.trim(), "Never");
+  assert.match(portableStatus.textContent, /No backup created yet/i);
+  assert.equal(exportButton.classList.contains("btn-primary"), true);
+
+  exportButton.click();
   await flush();
 
   assert.equal(downloadCalls.length, 1);
-  assert.equal(warning.classList.contains("is-hidden"), true);
+  // After backing up, the card returns to a success state.
+  assert.equal(portableCard.classList.contains("is-warning"), false);
 });
 
-test("popup backup warning stays hidden while the portable backup is up to date", async () => {
+test("popup backup card shows an up-to-date state while the portable backup is current", async () => {
   const { dom } = await loadPopupScript({
     entries: makeEntries(1),
     portableBackupMeta: {
@@ -1153,38 +993,12 @@ test("popup backup warning stays hidden while the portable backup is up to date"
     }
   });
 
-  const warning = dom.window.document.getElementById("backup-warning");
-  assert.equal(warning.classList.contains("is-hidden"), true);
-});
+  assert.equal(dom.window.document.getElementById("backup-warning"), null);
 
-test("popup opens the Data & settings disclosure when a restore preview is shown", async () => {
-  const { dom } = await loadPopupScript({
-    entries: makeEntries(1),
-    storeOverrides: {
-      async previewJsonImport() {
-        return {
-          exportedAt: "2026-07-01T10:00:00.000Z",
-          entryCount: 1,
-          skippedCount: 0,
-          newIds: ["WORD2"],
-          mergeIds: [],
-          restoreIds: [],
-          settings: null,
-          hasFlashcardMeta: false,
-          flashcardCount: 0
-        };
-      }
-    }
-  });
-
-  const details = dom.window.document.getElementById("data-settings");
-  assert.equal(details.open, false);
-
-  selectRestoreFile(dom, "{}");
-  await flush();
-
-  assert.equal(details.open, true);
-  assert.equal(dom.window.document.getElementById("restore-preview").classList.contains("is-hidden"), false);
+  const portableCard = dom.window.document.getElementById("portable-backup-card");
+  const portableChip = dom.window.document.getElementById("portable-backup-chip");
+  assert.equal(portableCard.classList.contains("is-success"), true);
+  assert.equal(portableChip.textContent.trim(), "Up to date");
 });
 
 test("popup study banner ignores stale out-of-order flashcard-meta reads", async () => {
@@ -1257,7 +1071,10 @@ test("popup Today shows streak and reviewed-today once there is activity", async
   };
   const { dom } = await loadPopupScript({ entries: makeEntries(1), flashcardMeta });
   const activity = dom.window.document.getElementById("study-activity");
-  assert.equal(activity.textContent, "2-day streak · 1 reviewed today");
+  const chips = activity.querySelectorAll(".chip");
+  assert.equal(chips.length, 2);
+  assert.equal(chips[0].textContent, "2-day streak");
+  assert.equal(chips[1].textContent, "1 reviewed today");
   assert.equal(activity.classList.contains("is-hidden"), false);
 
   const { dom: quiet } = await loadPopupScript({ entries: makeEntries(1), flashcardMeta: {} });

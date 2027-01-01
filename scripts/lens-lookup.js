@@ -807,12 +807,8 @@
     API_ROOT,
     SEARCH_LANGUAGES,
     normalizeSelection,
-    buildSearchUrl,
     buildEntryUrl,
-    mapCandidate,
     extractTranslations,
-    extractInflection,
-    extractExample,
     normalizeEntryFromApi,
     parseLexicon,
     LEXICON_VERSION,
@@ -824,9 +820,7 @@
     lookupSentence,
     isSentence,
     splitSentence,
-    buildSuggestionUrl,
     buildSearchPageUrl,
-    runtimeProxyFetch,
     getFetchImplementation,
     mapWithConcurrency
   };

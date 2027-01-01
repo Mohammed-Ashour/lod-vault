@@ -54,11 +54,11 @@ function notifyPopup(entry, savedEntry) {
   if (nextKey === lastPopupStateKey) return;
 
   try {
-    chrome.runtime.sendMessage({
+    void chrome.runtime.sendMessage({
       type: "lodvault:page-state-changed",
       entry: entry || null,
       savedEntry: savedEntry || null
-    });
+    })?.catch?.(() => {});
     lastPopupStateKey = nextKey;
   } catch {
     // Ignore when no extension page is listening.

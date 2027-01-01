@@ -3388,11 +3388,9 @@ globalThis.__LOD_VAULT_DIRECT_STORE__ = true;
     STORE_MUTATION_MESSAGE_TYPE,
     getIdFromUrl,
     cleanText,
-    decodeHtmlEntities,
     cleanDictionaryText,
     normalizeVisitCount,
     normalizeSyncLanguages,
-    normalizeSyncVerificationTimestamp,
     normalizeSettings,
     normalizePortableBackupMeta,
     normalizeDeletedMap,
@@ -3409,7 +3407,6 @@ globalThis.__LOD_VAULT_DIRECT_STORE__ = true;
     getEntryMap,
     getSettings,
     getPortableBackupMeta,
-    getDeletedMap,
     getHistoryImportState,
     getAutoMode,
     getSyncLanguages,
@@ -3430,7 +3427,6 @@ globalThis.__LOD_VAULT_DIRECT_STORE__ = true;
     markPortableBackupExported,
     registerBackupSection,
     collectBackupSections,
-    applyBackupSections,
     buildJsonExport,
     importJson,
     previewJsonImport,
@@ -3441,13 +3437,10 @@ globalThis.__LOD_VAULT_DIRECT_STORE__ = true;
     normalizeFlashcardMetaMap,
     normalizeFlashcardSettings,
     getFlashcardSettings,
-    getFlashcardSrsCard,
     previewFlashcardIntervals,
     undoFlashcardReview,
     setFlashcardSuspended,
-    estimateRecall,
     getFlashcardMeta,
-    saveFlashcardMeta,
     recordFlashcardReview,
     applyRemoteFlashcardMeta,
     computeFlashcardStreak,
@@ -4061,10 +4054,8 @@ globalThis.__LOD_VAULT_DIRECT_STORE__ = true;
     weekdayOf,
     normalizeActivity,
     mergeActivity,
-    isSameActivity,
     computeDailyFromMeta,
     computeStreak,
-    pruneActivity,
     buildSyncValue,
     readLocal,
     recordFromLocal,
@@ -4543,7 +4534,6 @@ globalThis.__LOD_VAULT_DIRECT_STORE__ = true;
     LEVEL_PREFIX,
     cleanTag,
     normalizeFilter,
-    normalizeOrg,
     mergeOrg,
     buildSyncValue,
     syncStatus,
@@ -4559,8 +4549,6 @@ globalThis.__LOD_VAULT_DIRECT_STORE__ = true;
     deleteDeck,
     listDecks,
     posGroup,
-    genderOf,
-    levelsOf,
     matchesFilter,
     describeFilter,
     readLexicon,
@@ -4568,8 +4556,6 @@ globalThis.__LOD_VAULT_DIRECT_STORE__ = true;
     isDeckValue,
     labelFor,
     filterEntries,
-    deckOptions,
-    populateSelect,
     attach
   };
 })();
@@ -4842,7 +4828,6 @@ globalThis.__LOD_VAULT_DIRECT_STORE__ = true;
     normalizeTime,
     normalizeReminderSettings,
     getReminderSettings,
-    saveReminderSettings,
     nextReminderTime,
     estimateMinutes,
     buildReminderMessage,
@@ -5072,91 +5057,6 @@ globalThis.__LOD_VAULT_DIRECT_STORE__ = true;
     };
   }
 
-  function wordFromUrlValue(url) {
-    try {
-      const parsed = new URL(url || "", "https://lod.lu");
-      return cleanWord(parsed.searchParams.get("lemma"));
-    } catch {
-      return "";
-    }
-  }
-
-  function getHeadingElementFromDocument(doc) {
-    return doc?.querySelector?.("main h1") || doc?.querySelector?.("h1") || null;
-  }
-
-  function extractTranslationsFromDocument(doc) {
-    if (!doc?.querySelectorAll) return {};
-
-    const groups = Array.from(doc.querySelectorAll(".microstructures .targetLanguages, .targetLanguages"));
-    const merged = {};
-
-    for (const group of groups) {
-      for (const lang of ["de", "fr", "en", "pt", "nl"]) {
-        for (const node of group.querySelectorAll(`.${lang}`)) {
-          addTranslationValue(merged, lang, collectText(node));
-        }
-      }
-    }
-
-    const sections = Array.from(doc.querySelectorAll(".entry-definition__section.entry-definition__section--split"));
-    for (const section of sections) {
-      const lines = (section.innerText || "")
-        .split(/\n+/)
-        .map((line) => cleanWord(line))
-        .filter(Boolean);
-
-      for (let index = 0; index < lines.length; index += 1) {
-        const line = lines[index];
-        const directMatch = line.match(/^(de|fr|en|pt|nl)\s+(.+)$/i);
-        if (directMatch) {
-          addTranslationValue(merged, directMatch[1].toLowerCase(), directMatch[2]);
-          continue;
-        }
-
-        const lang = normalizeLanguageKey(line);
-        if (!lang) continue;
-
-        const value = lines[index + 1];
-        if (value) {
-          addTranslationValue(merged, lang, value);
-          index += 1;
-        }
-      }
-    }
-
-    return merged;
-  }
-
-  function extractEntryFromDocument(doc, url) {
-    if (!doc?.querySelector) return null;
-
-    const pageUrl = String(url || "");
-    const id = getIdFromUrl(pageUrl);
-    const lemma = wordFromUrlValue(pageUrl);
-    const ogTitle = cleanWord(doc.querySelector('meta[property="og:title"], meta[name="og:title"]')?.content);
-    const titleMatch = (doc.title || "").match(/[„"]?(.+?)[”"]?\s*-\s*LOD/i);
-    const heading = sanitizeHeading(getHeadingElementFromDocument(doc)?.textContent);
-    const word = lemma
-      || (ogTitle ? cleanWord(ogTitle.replace(/[„”"]/g, "").replace(/\s*-\s*LOD$/i, "")) : "")
-      || (titleMatch?.[1] ? cleanWord(titleMatch[1]) : "")
-      || heading
-      || sanitizeHeading(collectText(getHeadingElementFromDocument(doc)));
-
-    if (!id || !word) return null;
-    if (!lemma && !wordMatchesUrlId(word, id)) return null;
-
-    return {
-      id,
-      word,
-      url: pageUrl,
-      pos: sanitizePos(doc.querySelector('meta[name="description"]')?.content),
-      inflection: collectText(doc.querySelector(".microstructures .inflection .forms > div") || doc.querySelector(".inflection .forms > div")),
-      example: collectText(doc.querySelector(".microstructures .examples > div") || doc.querySelector(".examples > div") || doc.querySelector(".examples")),
-      translations: extractTranslationsFromDocument(doc)
-    };
-  }
-
   function infoTextFull(entry) {
     const parts = [];
     if (entry?.pos) parts.push(entry.pos);
@@ -5208,11 +5108,9 @@ globalThis.__LOD_VAULT_DIRECT_STORE__ = true;
     stitchTokens,
     collectText,
     sanitizeHeading,
-    sanitizePos,
     getHeadingElement,
     extractTranslations,
     extractCurrentEntry,
-    extractEntryFromDocument,
     infoText,
     infoTextFull
   };
@@ -6029,12 +5927,8 @@ globalThis.__LOD_VAULT_DIRECT_STORE__ = true;
     API_ROOT,
     SEARCH_LANGUAGES,
     normalizeSelection,
-    buildSearchUrl,
     buildEntryUrl,
-    mapCandidate,
     extractTranslations,
-    extractInflection,
-    extractExample,
     normalizeEntryFromApi,
     parseLexicon,
     LEXICON_VERSION,
@@ -6046,9 +5940,7 @@ globalThis.__LOD_VAULT_DIRECT_STORE__ = true;
     lookupSentence,
     isSentence,
     splitSentence,
-    buildSuggestionUrl,
     buildSearchPageUrl,
-    runtimeProxyFetch,
     getFetchImplementation,
     mapWithConcurrency
   };
@@ -6595,11 +6487,6 @@ globalThis.__LOD_VAULT_DIRECT_STORE__ = true;
     RESPONSE_CACHE_TTL_MS,
     BACKOFF_BASE_MS,
     BACKOFF_MAX_MS,
-    lexiconKey,
-    isLexiconKey,
-    idFromKey,
-    normalizeLexiconRecord,
-    isStale,
     getLexicon,
     getLexicons,
     getAllLexicons,
@@ -6607,7 +6494,6 @@ globalThis.__LOD_VAULT_DIRECT_STORE__ = true;
     saveLexicon,
     removeLexicons,
     importLexicons,
-    rebuildIndex,
     requestHydration,
     createHydrator
   };
@@ -8913,6 +8799,7 @@ const LENS_SCRIPT_FILES = [
   "scripts/store-core.js",
   "scripts/entry-presenter.js",
   "scripts/shared.js",
+  "scripts/inpage-ui.js",
   "scripts/lens-lookup.js",
   "scripts/lens-session.js",
   "scripts/lens-render.js",
@@ -8922,8 +8809,9 @@ const LENS_SCRIPT_FILES = [
   "scripts/lens-runtime.js"
 ];
 const SELECTION_TRIGGER_SCRIPT_ID = "lodvault-selection-trigger";
-const SELECTION_TRIGGER_SCRIPT_FILES = ["scripts/selection-trigger.js"];
-const SELECTION_TRIGGER_STYLE_FILES = ["styles/selection-trigger.css"];
+const SELECTION_TRIGGER_SCRIPT_FILES = ["scripts/inpage-ui.js", "scripts/selection-trigger.js"];
+const SELECTION_TRIGGER_STYLE_FILES = ["styles/inpage-tokens.css", "styles/selection-trigger.css"];
+const LENS_STYLE_FILES = ["styles/inpage-tokens.css", "styles/lens-overlay.css"];
 const SELECTION_TRIGGER_CONTRACT = "1";
 const STORE_MUTATION_MESSAGE_TYPE = LodVaultStore.STORE_MUTATION_MESSAGE_TYPE;
 const DUE_BADGE_ALARM = "lodvault-due-badge";
@@ -9274,7 +9162,7 @@ async function ensureLensOverlayInjected(tabId) {
 
   await chrome.scripting.insertCSS?.({
     target: { tabId },
-    files: ["styles/lens-overlay.css"]
+    files: LENS_STYLE_FILES
   }).catch(() => {});
 
   await chrome.scripting.executeScript({
@@ -9357,18 +9245,19 @@ async function openLensOverlay(tabId, selectionText = "", { tabUrl = "", request
   });
 }
 
-function registerContextMenus() {
+async function registerContextMenus() {
   if (!chrome.contextMenus?.create) return;
 
-  chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({
+  try {
+    await chrome.contextMenus.removeAll();
+    await chrome.contextMenus.create({
       id: LENS_CONTEXT_MENU_ID,
       title: "Translate with LODVault",
       contexts: ["selection"]
-    }, () => {
-      void chrome.runtime?.lastError;
     });
-  });
+  } catch {
+    // Ignore context menu registration failures (e.g. duplicate id).
+  }
 }
 
 async function reloadLodTabs() {
@@ -9464,7 +9353,7 @@ chrome.alarms?.onAlarm?.addListener((alarm) => {
 
 chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason === "update" || details.reason === "install") {
-    registerContextMenus();
+    void registerContextMenus();
     reloadLodTabs();
     void syncSelectionTriggerRegistration();
     syncCoordinator.handleInstalled("onInstalled");
@@ -9475,7 +9364,7 @@ chrome.runtime.onInstalled.addListener((details) => {
 });
 
 chrome.runtime.onStartup?.addListener(() => {
-  registerContextMenus();
+  void registerContextMenus();
   void syncSelectionTriggerRegistration();
   syncCoordinator.handleStartup("onStartup");
   repairDamagedHistoryEntries();
@@ -9560,7 +9449,7 @@ chrome.storage.onChanged?.addListener((changes, areaName) => {
 
 scheduleHistoryHydrationResume(50);
 scheduleLexiconReconcile();
-registerContextMenus();
+void registerContextMenus();
 void syncSelectionTriggerRegistration();
 scheduleDueBadgeRefresh();
 void refreshToolbarBadge();

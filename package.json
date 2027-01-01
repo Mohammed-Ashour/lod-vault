@@ -5,13 +5,15 @@
   "description": "Tests and development tooling for the LODVault browser extension.",
   "type": "commonjs",
   "scripts": {
+    "pretest": "node scripts/build-inpage-tokens.mjs --check && node scripts/build-background.mjs --check",
     "test": "node --test",
     "test:ui": "node scripts/verify-ui-layout.mjs",
     "test:popup": "node scripts/verify-popup-window.mjs",
     "artifacts:webstore": "node media/webstore/render-webstore-images.mjs",
     "build:background": "node scripts/build-background.mjs",
+    "build:inpage-tokens": "node scripts/build-inpage-tokens.mjs",
     "package:release": "npm run build:background && bash scripts/build_release_zip.sh",
-    "lint": "npm run package:release && web-ext lint --source-dir dist/lodvault-firefox.zip"
+    "lint": "npm run package:release && rm -rf dist/fx-lint && mkdir -p dist/fx-lint && unzip -qo dist/lodvault-firefox.zip -d dist/fx-lint && web-ext lint --source-dir dist/fx-lint"
   },
   "devDependencies": {
     "jsdom": "^26.0.0",

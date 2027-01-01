@@ -7,7 +7,7 @@ const { JSDOM } = require("jsdom");
 
 const repoRoot = path.resolve(__dirname, "..");
 
-function loadTheme({ savedTheme = null, bodyBackground = "#0b1520" } = {}) {
+function loadTheme({ savedTheme = null, bodyBackground = "#0b1520", prefersLight = false } = {}) {
   const dom = new JSDOM(
     `<!doctype html><html><body style="background:${bodyBackground}"><button type="button" class="theme-btn">☀</button></body></html>`,
     { url: "https://extension.test/pages/popup.html", pretendToBeVisual: true }
@@ -23,10 +23,16 @@ function loadTheme({ savedTheme = null, bodyBackground = "#0b1520" } = {}) {
     customElements: dom.window.customElements,
     console,
     setTimeout: dom.window.setTimeout.bind(dom.window),
+    matchMedia: (query) => ({ matches: prefersLight && query === "(prefers-color-scheme: light)" }),
     globalThis: null
   };
   context.globalThis = context;
 
+  vm.runInNewContext(
+    fs.readFileSync(path.join(repoRoot, "scripts/icons.js"), "utf8"),
+    context,
+    { filename: "scripts/icons.js" }
+  );
   vm.runInNewContext(
     fs.readFileSync(path.join(repoRoot, "scripts/theme-init.js"), "utf8"),
     context,
@@ -50,7 +56,7 @@ test("theme swap suppresses transitions for one paint and fades with the old pal
   const root = document.documentElement;
 
   assert.equal(root.classList.contains("light"), false, "defaults to dark");
-  assert.equal(document.querySelector(".theme-btn").textContent, "☀");
+  assert.ok(document.querySelector(".theme-btn svg.i-sun"), "dark theme offers the sun icon");
 
   document.querySelector(".theme-btn").click();
 
@@ -61,7 +67,8 @@ test("theme swap suppresses transitions for one paint and fades with the old pal
   assert.ok(overlay, "old palette is painted on a fading overlay");
   assert.equal(overlay.style.background, "rgb(11, 21, 32)");
   assert.equal(localStorage.getItem("blueNightTheme"), "light");
-  assert.equal(document.querySelector(".theme-btn").textContent, "☾");
+  assert.ok(document.querySelector(".theme-btn svg.i-moon"), "light theme offers the moon icon");
+  assert.equal(document.querySelector(".theme-btn").textContent, "", "no glyph text remains");
   assert.equal(document.querySelector(".theme-btn").getAttribute("aria-label"), "Switch to dark");
 
   await nextFrame();
@@ -99,4 +106,13 @@ test("toggling back to dark reuses the swap and replaces a pending fade", async 
 
   await nextFrame();
   assert.equal(document.documentElement.classList.contains("theme-switching"), false);
+});
+
+test("without a saved choice the theme follows the system preference", () => {
+  const light = loadTheme({ prefersLight: true });
+  assert.equal(light.dom.window.document.documentElement.classList.contains("light"), true);
+  assert.equal(light.dom.window.localStorage.getItem("blueNightTheme"), null, "system default is not persisted");
+
+  const savedDark = loadTheme({ prefersLight: true, savedTheme: "dark" });
+  assert.equal(savedDark.dom.window.document.documentElement.classList.contains("light"), false, "a saved choice wins");
 });

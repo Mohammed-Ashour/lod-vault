@@ -1,27 +1,21 @@
-/* LOD Lens — Blue Night editorial inspector.
-   Compact, cardless, and scoped so host-page styles cannot set its tone. */
+/* LOD Lens: lookup panel injected into lod.lu and other sites.
+   Colours, sizes and spacing come from styles/inpage-tokens.css (--lv-*,
+   generated from tokens.css and scoped to #lodvault-lens-overlay-root).
+   Every rule is scoped under the root ID so host-page styles cannot set
+   its tone. */
 
 #lodvault-lens-overlay-root {
+  all: initial;
   position: absolute;
   inset: 0;
   z-index: 2147483647;
   pointer-events: none;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --lv-d0: #0b1520;
-  --lv-d1: #111d2e;
-  --lv-d2: #192d44;
-  --lv-border: rgba(168, 218, 220, 0.09);
-  --lv-border-light: rgba(168, 218, 220, 0.12);
-  --lv-border-strong: rgba(168, 218, 220, 0.18);
-  --lv-accent: #39a7c4;
-  --lv-accent-soft: rgba(168, 218, 220, 0.07);
-  --lv-accent-lite: #a8dadc;
-  --lv-text: #e4eef4;
-  --lv-text-2: #b8cedb;
-  --lv-muted: #6a8da6;
-  --lv-success: #5ec48a;
-  --lv-warn: #e2c367;
-  --lv-danger: #e6606a;
+  color: var(--lv-text);
+  font-family: var(--lv-sans);
+  font-size: var(--lv-fs-sm);
+  line-height: 1.45;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-backdrop {
@@ -45,40 +39,89 @@
 
 #lodvault-lens-overlay-root *,
 #lodvault-lens-overlay-root *::before,
-#lodvault-lens-overlay-root *::after { box-sizing: border-box; }
+#lodvault-lens-overlay-root *::after {
+  box-sizing: border-box;
+  letter-spacing: normal;
+  text-transform: none;
+}
 
 #lodvault-lens-overlay-root button,
-#lodvault-lens-overlay-root a { font: inherit; }
+#lodvault-lens-overlay-root a {
+  font: inherit;
+  color: inherit;
+  text-decoration: none;
+}
+
+#lodvault-lens-overlay-root button {
+  margin: 0;
+  appearance: none;
+}
+
+#lodvault-lens-overlay-root h2,
+#lodvault-lens-overlay-root p,
+#lodvault-lens-overlay-root dl,
+#lodvault-lens-overlay-root dd,
+#lodvault-lens-overlay-root dt {
+  margin: 0;
+  padding: 0;
+}
 
 #lodvault-lens-overlay-root button:focus-visible,
 #lodvault-lens-overlay-root a:focus-visible,
 #lodvault-lens-overlay-root [role="button"]:focus-visible {
-  outline: 2px solid #4fb9d4;
+  outline: 2px solid var(--lv-accent-h);
   outline-offset: 2px;
 }
+
+#lodvault-lens-overlay-root .lodvault-lens-panel:focus { outline: none; }
+#lodvault-lens-overlay-root .lodvault-lens-panel:focus-visible {
+  outline: 2px solid var(--lv-accent-h);
+  outline-offset: 2px;
+}
+
+/* Icons (paths from scripts/inpage-ui.js, same family as icons.js) */
+#lodvault-lens-overlay-root .lv-i {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#lodvault-lens-overlay-root .lv-i.is-filled { fill: currentColor; }
+#lodvault-lens-overlay-root .lv-i.is-flipped { transform: rotate(180deg); }
 
 /* ── Panel ─────────────────────────────────────── */
 
 #lodvault-lens-overlay-root .lodvault-lens-panel {
   position: absolute;
-  width: 330px;
+  width: 344px;
   max-width: calc(100vw - 24px);
-  max-height: min(460px, calc(100vh - 24px));
+  max-height: min(480px, calc(100vh - 24px));
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 0 16px 16px;
-  border: 1px solid var(--lv-border-strong);
-  border-radius: 12px;
-  background: var(--lv-d1);
+  padding: 0 var(--lv-s-4) var(--lv-s-4);
+  border: 1px solid var(--lv-line-strong);
+  border-radius: var(--lv-r-lg);
+  background: var(--lv-surface);
   color: var(--lv-text);
-  box-shadow: 0 18px 54px rgba(2, 7, 13, 0.48);
-  font-size: 13px;
+  box-shadow: var(--lv-shadow-3);
+  font-size: var(--lv-fs-sm);
   line-height: 1.45;
-  animation: lodvault-lens-enter 0.16s ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #lodvault-lens-overlay-root .lodvault-lens-panel {
+    animation: lodvault-lens-enter var(--lv-dur) var(--lv-ease);
+  }
 }
 
 @keyframes lodvault-lens-enter {
-  from { opacity: 0; transform: translateY(5px); }
+  from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -89,217 +132,246 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 42px;
-  margin: 0 -16px;
-  padding: 0 12px 0 16px;
-  border-bottom: 1px solid var(--lv-border);
-  background: var(--lv-d1);
+  min-height: 48px;
+  margin: 0 calc(-1 * var(--lv-s-4));
+  padding: 0 var(--lv-s-2) 0 var(--lv-s-4);
+  border-bottom: 1px solid var(--lv-line);
+  background: var(--lv-surface);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-brand {
   color: var(--lv-text);
-  font-size: 13px;
+  font-size: var(--lv-fs-sm);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-brand b {
-  color: var(--lv-accent-lite);
+  color: var(--lv-accent-lt);
   font-weight: 800;
 }
 
+/* icon-btn */
 #lodvault-lens-overlay-root .lodvault-lens-close {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: var(--lv-control);
+  height: var(--lv-control);
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--lv-r-sm);
   background: transparent;
-  color: var(--lv-muted);
-  font-size: 17px;
-  line-height: 1;
+  color: var(--lv-text-2);
   cursor: pointer;
-  transition: color 0.15s, background 0.15s;
+  transition: color var(--lv-dur-fast), background-color var(--lv-dur-fast);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-close:hover {
   color: var(--lv-text);
-  background: var(--lv-accent-soft);
+  background: var(--lv-tint);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-status {
-  min-height: 16px;
-  margin: 10px 0 8px;
+  min-height: 18px;
+  margin: var(--lv-s-3) 0 var(--lv-s-2);
   color: var(--lv-muted);
-  font-size: 10.5px;
-  letter-spacing: 0.01em;
+  font-size: var(--lv-fs-xs);
+  font-weight: 600;
 }
 
 /* ── Result: top row ────────────────────────────── */
 
 #lodvault-lens-overlay-root .lodvault-lens-result-top {
   display: flex;
-  gap: 12px;
+  gap: var(--lv-s-3);
   align-items: flex-start;
 }
 
-/* ── Word ──────────────────────────────────────── */
+#lodvault-lens-overlay-root .lodvault-lens-result-top > div {
+  min-width: 0;
+}
 
 #lodvault-lens-overlay-root .lodvault-lens-title-row {
-  display: inline;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lv-s-2);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-word {
-  display: inline;
   margin: 0;
   color: var(--lv-text);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 27px;
+  font-family: var(--lv-serif);
+  font-size: var(--lv-fs-2xl);
   font-weight: 500;
   line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
+/* audio button (same component as the banner) */
 #lodvault-lens-overlay-root .lodvault-lens-audio {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: var(--lv-control-sm);
+  height: var(--lv-control-sm);
   padding: 0;
-  margin-left: 8px;
-  vertical-align: middle;
-  border: 1px solid var(--lv-border-light);
+  border: 1px solid var(--lv-line-strong);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--lv-muted);
+  background: transparent;
+  color: var(--lv-accent-lt);
   cursor: pointer;
-  line-height: 1;
   flex-shrink: 0;
-  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+  transition: background-color var(--lv-dur-fast), border-color var(--lv-dur-fast), color var(--lv-dur-fast);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-audio:hover {
-  background: var(--lv-accent-soft);
-  border-color: rgba(57, 167, 196, 0.4);
-  color: var(--lv-accent-lite);
-  transform: scale(1.08);
-}
-
-#lodvault-lens-overlay-root .lodvault-lens-audio:active {
-  transform: scale(0.95);
+  background: var(--lv-tint);
+  border-color: var(--lv-accent);
+  color: var(--lv-text);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-audio[hidden] {
   display: none;
 }
 
-#lodvault-lens-overlay-root .lodvault-lens-audio svg {
-  width: 13px;
-  height: 13px;
-}
-
 #lodvault-lens-overlay-root .lodvault-lens-audio.is-playing {
-  background: rgba(57, 167, 196, 0.2);
+  background: var(--lv-tint-strong);
   border-color: var(--lv-accent);
-  color: var(--lv-accent);
-  animation: lodvault-lens-audio-pulse 1s ease-in-out infinite;
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-audio.is-error {
-  background: rgba(230, 96, 106, 0.08);
-  border-color: rgba(230, 96, 106, 0.35);
-  color: #e6606a;
+  background: var(--lv-danger-tint);
+  border-color: var(--lv-danger-line);
+  color: var(--lv-danger);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #lodvault-lens-overlay-root .lodvault-lens-audio.is-playing {
+    animation: lodvault-lens-audio-pulse var(--lv-dur-loop) ease-in-out infinite;
+  }
 }
 
 @keyframes lodvault-lens-audio-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.12); }
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--lv-accent) 40%, transparent); }
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--lv-accent) 0%, transparent); }
 }
 
-/* ── Saved badge ────────────────────────────────── */
+/* ── Saved chip ─────────────────────────────────── */
 
 #lodvault-lens-overlay-root .lodvault-lens-saved {
-  display: inline;
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--lv-success);
-  letter-spacing: 0.04em;
-  margin-left: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lv-s-1);
+  min-height: 22px;
+  padding: 0 var(--lv-s-2);
+  border-radius: var(--lv-r-full);
+  background: var(--lv-ok-tint);
+  color: var(--lv-ok);
+  font-size: var(--lv-fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
 }
+
+#lodvault-lens-overlay-root .lodvault-lens-saved .lv-i { width: 14px; height: 14px; }
 
 /* ── Meta ───────────────────────────────────────── */
 
 #lodvault-lens-overlay-root .lodvault-lens-meta {
-  margin: 4px 0 0;
-  color: var(--lv-muted);
-  font-size: 11px;
-  line-height: 1.35;
+  margin: var(--lv-s-1) 0 0;
+  color: var(--lv-text-2);
+  font-size: var(--lv-fs-xs);
+  font-weight: 600;
+  line-height: 1.4;
 }
 
-/* ── Open link ──────────────────────────────────── */
+#lodvault-lens-overlay-root .lodvault-lens-meta:empty { display: none; }
+
+/* ── Open link (text-link) ──────────────────────── */
 
 #lodvault-lens-overlay-root .lodvault-lens-open {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--lv-s-1);
   flex: 0 0 auto;
-  align-self: flex-start;
-  margin: 3px 0 0 auto;
-  padding: 3px 8px;
-  border: 1px solid var(--lv-border);
-  border-radius: 999px;
-  color: var(--lv-muted);
-  font-size: 10.5px;
+  margin: 2px 0 0 auto;
+  padding: 6px var(--lv-s-1);
+  border-radius: var(--lv-r-sm);
+  color: var(--lv-accent-lt);
+  font-size: var(--lv-fs-xs);
   font-weight: 600;
-  text-decoration: none;
   white-space: nowrap;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  transition: color var(--lv-dur-fast);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-open:hover {
-  border-color: var(--lv-accent);
-  background: var(--lv-accent-soft);
-  color: var(--lv-accent-lite);
+  color: var(--lv-text);
+  text-decoration: underline;
 }
 
-/* ── Meanings ──────────────────────────────────── */
+#lodvault-lens-overlay-root .lodvault-lens-open .lv-i { width: 14px; height: 14px; }
+
+/* ── Translations (single word) ────────────────── */
 
 #lodvault-lens-overlay-root .lodvault-lens-meanings {
-  margin-top: 10px;
+  margin-top: var(--lv-s-3);
 }
 
-/* ── Meaning toggle ────────────────────────────── */
+#lodvault-lens-overlay-root .lodvault-lens-meanings:empty { display: none; }
+
+#lodvault-lens-overlay-root .lodvault-lens-translations {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: var(--lv-s-1) var(--lv-s-2);
+  padding: var(--lv-s-2) var(--lv-s-3);
+  border-radius: var(--lv-r-md);
+  background: var(--lv-tint);
+}
+
+#lodvault-lens-overlay-root .lodvault-lens-tr-lang {
+  padding-top: 1px;
+  color: var(--lv-muted);
+  font-size: var(--lv-fs-xs);
+  font-weight: 700;
+}
+
+#lodvault-lens-overlay-root .lodvault-lens-tr-value {
+  min-width: 0;
+  color: var(--lv-text);
+  font-size: var(--lv-fs-sm);
+  overflow-wrap: anywhere;
+}
+
+/* ── Meaning toggle (sentence mode, markup from entry-presenter) ── */
 
 #lodvault-lens-overlay-root .meaning-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--lv-s-1);
   max-width: 100%;
-  margin-top: 2px;
-  padding: 4px 0;
-  border-radius: 0;
+  min-height: var(--lv-control-sm);
+  padding: 0 var(--lv-s-1) 0 0;
+  border: 0;
+  border-radius: var(--lv-r-sm);
   background: none;
-  border: none;
-  border-bottom: 1px dashed rgba(57, 167, 196, 0.3);
-  color: var(--lv-accent-lite);
-  font-size: 12px;
-  font-weight: 500;
+  color: var(--lv-accent-lt);
+  font-size: var(--lv-fs-sm);
+  font-weight: 600;
   cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
+  transition: color var(--lv-dur-fast);
 }
 
 #lodvault-lens-overlay-root .meaning-toggle:hover {
-  color: var(--lv-accent);
-  border-bottom-color: var(--lv-accent);
+  color: var(--lv-text);
 }
 
 #lodvault-lens-overlay-root .meaning-toggle-arrow {
-  font-size: 9px;
-  transition: transform 0.2s;
+  display: inline-flex;
+  transition: transform var(--lv-dur) var(--lv-ease);
 }
+
+#lodvault-lens-overlay-root .meaning-toggle-arrow .lv-i { width: 14px; height: 14px; }
 
 #lodvault-lens-overlay-root .meaning-toggle[aria-expanded="true"] .meaning-toggle-arrow {
   transform: rotate(90deg);
@@ -312,19 +384,18 @@
 }
 
 #lodvault-lens-overlay-root .meaning-toggle-count {
-  opacity: 0.5;
-  font-size: 10px;
+  color: var(--lv-muted);
+  font-size: var(--lv-fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
 }
-
-/* ── Meaning expand ─────────────────────────────── */
 
 #lodvault-lens-overlay-root .meaning-expand {
   display: none;
-  margin-top: 8px;
-  padding: 0 0 0 10px;
-  border-left: 2px solid var(--lv-accent);
-  border-radius: 0;
-  background: none;
+  margin-top: var(--lv-s-2);
+  padding: var(--lv-s-2) var(--lv-s-3);
+  border-radius: var(--lv-r-md);
+  background: var(--lv-tint);
 }
 
 #lodvault-lens-overlay-root .meaning-expand.is-open {
@@ -333,194 +404,136 @@
 
 #lodvault-lens-overlay-root .meaning-row {
   display: flex;
-  gap: 8px;
+  gap: var(--lv-s-2);
   padding: 2px 0;
 }
 
-#lodvault-lens-overlay-root .meaning-row + .meaning-row {
-  padding-top: 4px;
-}
-
 #lodvault-lens-overlay-root .meaning-label {
-  min-width: 24px;
-  font-weight: 800;
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--lv-accent-lite);
+  min-width: 28px;
+  color: var(--lv-muted);
+  font-size: var(--lv-fs-xs);
+  font-weight: 700;
 }
 
 #lodvault-lens-overlay-root .meaning-value {
   min-width: 0;
-  color: var(--lv-text-2);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 13px;
-  line-height: 1.4;
+  color: var(--lv-text);
+  font-size: var(--lv-fs-sm);
 }
 
 /* ── Example ────────────────────────────────────── */
 
 #lodvault-lens-overlay-root .lodvault-lens-example {
-  margin: 12px 0 0;
-  padding-left: 10px;
-  border-left: 2px solid var(--lv-accent);
+  margin: var(--lv-s-3) 0 0;
+  padding: 0 var(--lv-s-1);
   color: var(--lv-text-2);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 13px;
+  font-family: var(--lv-serif);
+  font-size: var(--lv-fs-md);
   font-style: italic;
   line-height: 1.5;
 }
 
-/* ── Save actions ──────────────────────────────── */
+/* ── Favorite / Study toggles ──────────────────── */
 
 #lodvault-lens-overlay-root .lodvault-lens-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--lv-border-light);
+  align-items: center;
+  gap: var(--lv-s-2);
+  margin-top: var(--lv-s-3);
+  padding-top: var(--lv-s-3);
+  border-top: 1px solid var(--lv-line);
 }
 
 #lodvault-lens-overlay-root .toggle-pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 9px;
+  gap: 6px;
+  height: var(--lv-control-sm);
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--lv-line-strong);
+  border-radius: var(--lv-r-full);
   background: transparent;
-  border: 1px solid var(--lv-border-light);
-  border-radius: 999px;
-  color: var(--lv-muted);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0;
+  color: var(--lv-text-2);
+  font-size: var(--lv-fs-xs);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+  transition: background-color var(--lv-dur-fast), border-color var(--lv-dur-fast), color var(--lv-dur-fast);
 }
 
 #lodvault-lens-overlay-root .toggle-pill:hover:enabled {
-  background: var(--lv-accent-soft);
-  border-color: var(--lv-border-strong);
+  border-color: var(--lv-accent);
+  background: var(--lv-tint);
   color: var(--lv-text);
 }
 
 #lodvault-lens-overlay-root .toggle-pill:disabled {
-  opacity: 0.35;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
-#lodvault-lens-overlay-root .lodvault-lens-save {
-  margin: 0;
-}
-
 #lodvault-lens-overlay-root .toggle-pill-icon {
-  font-size: 12px;
-  line-height: 1;
-}
-
-#lodvault-lens-overlay-root .lodvault-lens-bulk-toggle .toggle-pill-icon {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 9px;
-  height: 9px;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  flex-shrink: 0;
 }
-
-#lodvault-lens-overlay-root .lodvault-lens-bulk-toggle .toggle-pill-icon svg {
-  width: 5px;
-  height: 5px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-#lodvault-lens-overlay-root .toggle-pill-label {
-  text-transform: none;
-  letter-spacing: 0;
-}
-
-/* ── Active states for save buttons ─────────────── */
 
 #lodvault-lens-overlay-root .toggle-fav.is-active {
-  background: rgba(226, 195, 103, 0.10);
-  border-color: rgba(226, 195, 103, 0.25);
-  color: #e2c367;
+  border-color: color-mix(in srgb, var(--lv-fav) 45%, transparent);
+  background: var(--lv-fav-tint);
+  color: var(--lv-fav);
 }
 
-#lodvault-lens-overlay-root .toggle-fav.is-active:hover:enabled {
-  background: rgba(226, 195, 103, 0.18);
-  color: #f0d56e;
+#lodvault-lens-overlay-root .toggle-study.is-active,
+#lodvault-lens-overlay-root .lodvault-lens-bulk-toggle.is-active {
+  border-color: color-mix(in srgb, var(--lv-accent) 50%, transparent);
+  background: var(--lv-tint-strong);
+  color: var(--lv-accent-lt);
 }
 
-#lodvault-lens-overlay-root .toggle-fav.is-active .toggle-pill-icon {
-  color: #e2c367;
-}
-
-#lodvault-lens-overlay-root .toggle-study.is-active {
-  background: rgba(94, 196, 138, 0.10);
-  border-color: rgba(94, 196, 138, 0.25);
-  color: var(--lv-success);
-}
-
-#lodvault-lens-overlay-root .toggle-study.is-active:hover:enabled {
-  background: rgba(94, 196, 138, 0.18);
-  color: var(--lv-success);
-}
-
-#lodvault-lens-overlay-root .toggle-study.is-active .toggle-pill-icon {
-  color: var(--lv-success);
-}
-
-#lodvault-lens-overlay-root .lodvault-lens-bulk-toggle.is-active .toggle-pill-icon {
-  color: var(--lv-accent-lite);
+#lodvault-lens-overlay-root .toggle-pill.is-active:hover:enabled {
+  border-color: currentColor;
 }
 
 /* ── Candidates ─────────────────────────────────── */
 
 #lodvault-lens-overlay-root .lodvault-lens-label {
-  margin: 8px 0 6px;
-  color: var(--lv-muted);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.10em;
+  margin: var(--lv-s-2) 0 6px;
+  color: var(--lv-text-2);
+  font-size: var(--lv-fs-xs);
   font-weight: 700;
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-candidate-list {
   display: flex;
   flex-direction: column;
-  border-top: 1px solid var(--lv-border);
+  border-top: 1px solid var(--lv-line);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-candidate {
+  display: block;
   width: 100%;
-  padding: 9px 2px;
+  padding: var(--lv-s-2) var(--lv-s-2);
   border: 0;
-  border-bottom: 1px solid var(--lv-border);
+  border-bottom: 1px solid var(--lv-line);
   border-radius: 0;
   background: transparent;
   color: var(--lv-text);
-  font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: background-color var(--lv-dur-fast);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-candidate:hover {
-  background: var(--lv-accent-soft);
+  background: var(--lv-tint);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-candidate-word {
   display: block;
   color: var(--lv-text);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 15px;
+  font-family: var(--lv-serif);
+  font-size: var(--lv-fs-lg);
   font-weight: 600;
 }
 
@@ -528,13 +541,7 @@
   display: block;
   margin-top: 2px;
   color: var(--lv-muted);
-  font-size: 11px;
-}
-
-/* ── Suggestion variant ─────────────────────────── */
-
-#lodvault-lens-overlay-root .lodvault-lens-suggestion {
-  /* inherits .lodvault-lens-candidate styles */
+  font-size: var(--lv-fs-xs);
 }
 
 /* ── Hidden utility ─────────────────────────────── */
@@ -544,224 +551,182 @@
 }
 
 /* ─────────────────────────────────────────────────────
-   Sentence mode — accordion drill-down per word.
+   Sentence mode: accordion drill-down per word.
    ───────────────────────────────────────────────────── */
-
-/* Sentence in-panel scaling — expand width for sentences */
 
 #lodvault-lens-overlay-root.lodvault-sentence-mode .lodvault-lens-panel {
   width: 420px;
   max-height: min(560px, calc(100vh - 24px));
 }
 
-/* Sentence block */
-
 #lodvault-lens-overlay-root .lodvault-lens-sentence-block {
-  margin-bottom: 10px;
-  padding: 2px 0 14px;
-  border-bottom: 1px solid var(--lv-border-light);
+  margin-bottom: var(--lv-s-3);
+  padding: 2px 0 var(--lv-s-3);
+  border-bottom: 1px solid var(--lv-line);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-sentence-text {
   color: var(--lv-text);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 17px;
+  font-family: var(--lv-serif);
+  font-size: var(--lv-fs-lg);
   font-weight: 500;
-  line-height: 1.65;
-  text-align: left;
+  line-height: 1.7;
   overflow-wrap: anywhere;
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-word-chip {
   display: inline;
   padding: 1px 3px;
-  border-radius: 3px;
+  border-radius: var(--lv-r-xs);
   cursor: pointer;
-  transition: background 0.15s;
-  position: relative;
+  transition: background-color var(--lv-dur-fast);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-word-chip:hover {
-  background: var(--lv-accent-soft);
+  background: var(--lv-tint);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-word-chip.found {
-  border-bottom: 2px solid var(--lv-success);
+  border-bottom: 2px solid var(--lv-ok);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-word-chip.ambiguous {
-  border-bottom: 2px dashed #e2c367;
+  border-bottom: 2px dashed var(--lv-warn);
 }
 
-#lodvault-lens-overlay-root .lodvault-lens-word-chip.not-found {
-  border-bottom: 2px dashed #f06060;
-  color: var(--lv-muted);
-}
-
+#lodvault-lens-overlay-root .lodvault-lens-word-chip.not-found,
 #lodvault-lens-overlay-root .lodvault-lens-word-chip.error {
-  border-bottom: 2px dashed #f06060;
-  color: var(--lv-muted);
+  border-bottom: 2px dashed var(--lv-danger);
+  color: var(--lv-text-2);
 }
-
-/* Bulk actions bar */
 
 #lodvault-lens-overlay-root .lodvault-lens-sentence-bulk {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 4px;
-  padding-bottom: 10px;
+  gap: var(--lv-s-2);
+  padding-bottom: var(--lv-s-3);
 }
-
-#lodvault-lens-overlay-root .lodvault-lens-bulk-toggle {
-  background: transparent;
-  border: 1px solid var(--lv-border-light);
-  color: var(--lv-muted);
-}
-
-#lodvault-lens-overlay-root .lodvault-lens-bulk-toggle:hover {
-  background: var(--lv-accent-soft);
-  border-color: var(--lv-border-strong);
-  color: var(--lv-accent-lite);
-}
-
-#lodvault-lens-overlay-root .lodvault-lens-bulk-toggle.is-active {
-  background: rgba(57, 167, 196, 0.10);
-  border-color: var(--lv-border-strong);
-  color: var(--lv-accent-lite);
-}
-
-/* Accordion items */
 
 #lodvault-lens-overlay-root .lodvault-lens-sentence-words {
   display: flex;
   flex-direction: column;
-  border-top: 1px solid var(--lv-border);
+  border-top: 1px solid var(--lv-line);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-accordion-item {
-  overflow: hidden;
-  border-bottom: 1px solid var(--lv-border);
+  border-bottom: 1px solid var(--lv-line);
 }
-
-/* Accordion header */
 
 #lodvault-lens-overlay-root .lodvault-lens-accordion-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 2px;
+  gap: var(--lv-s-2);
+  width: 100%;
+  min-height: 40px;
+  padding: var(--lv-s-2) 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--lv-text);
+  text-align: left;
   cursor: pointer;
-  user-select: none;
-  transition: background 0.15s;
+  transition: background-color var(--lv-dur-fast);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-accordion-header:hover {
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--lv-tint);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-ai-status {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
 }
 
-#lodvault-lens-overlay-root .lodvault-lens-ai-found {
-  background: var(--lv-success);
-}
-
-#lodvault-lens-overlay-root .lodvault-lens-ai-ambiguous {
-  background: #e2c367;
-}
-
-#lodvault-lens-overlay-root .lodvault-lens-ai-not-found {
-  background: #f06060;
-}
-
-#lodvault-lens-overlay-root .lodvault-lens-ai-error {
-  background: #f06060;
-}
+#lodvault-lens-overlay-root .lodvault-lens-ai-found { background: var(--lv-ok); }
+#lodvault-lens-overlay-root .lodvault-lens-ai-ambiguous { background: var(--lv-warn); }
+#lodvault-lens-overlay-root .lodvault-lens-ai-not-found,
+#lodvault-lens-overlay-root .lodvault-lens-ai-error { background: var(--lv-danger); }
 
 #lodvault-lens-overlay-root .lodvault-lens-ai-word {
   color: var(--lv-text);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 15px;
+  font-family: var(--lv-serif);
+  font-size: var(--lv-fs-lg);
   font-weight: 600;
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-ai-pos {
-  font-size: 11px;
   color: var(--lv-muted);
+  font-size: var(--lv-fs-xs);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-ai-quick {
-  font-size: 11px;
-  color: var(--lv-accent-lite);
-  margin-left: auto;
   max-width: 140px;
+  margin-left: auto;
   overflow: hidden;
+  color: var(--lv-accent-lt);
+  font-size: var(--lv-fs-xs);
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-ai-arrow {
-  font-size: 9px;
-  color: var(--lv-muted);
-  margin-left: 4px;
-  transition: transform 0.2s;
+  display: inline-flex;
   flex-shrink: 0;
+  margin-left: var(--lv-s-1);
+  color: var(--lv-muted);
+  transition: transform var(--lv-dur) var(--lv-ease);
 }
+
+#lodvault-lens-overlay-root .lodvault-lens-ai-quick + .lodvault-lens-ai-arrow { margin-left: var(--lv-s-1); }
+#lodvault-lens-overlay-root .lodvault-lens-ai-pos + .lodvault-lens-ai-arrow { margin-left: auto; }
+
+#lodvault-lens-overlay-root .lodvault-lens-ai-arrow .lv-i { width: 14px; height: 14px; }
 
 #lodvault-lens-overlay-root .lodvault-lens-accordion-open .lodvault-lens-ai-arrow {
   transform: rotate(90deg);
 }
 
-/* Accordion body */
-
 #lodvault-lens-overlay-root .lodvault-lens-accordion-body {
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 0.25s ease-out;
+  display: none;
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-accordion-open .lodvault-lens-accordion-body {
-  max-height: 400px;
+  display: block;
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-accordion-inner {
-  padding: 0 2px 12px 17px;
+  padding: 0 2px var(--lv-s-3) var(--lv-s-4);
 }
 
-/* Accordion hint text (for not-found / ambiguous hint) */
+#lodvault-lens-overlay-root .lodvault-lens-accordion-inner .lodvault-lens-meanings { margin-top: 0; }
 
 #lodvault-lens-overlay-root .lodvault-lens-accordion-hint {
-  font-size: 12px;
-  color: var(--lv-muted);
-  margin: 8px 0 4px;
+  margin: var(--lv-s-2) 0 var(--lv-s-1);
+  color: var(--lv-text-2);
+  font-size: var(--lv-fs-xs);
 }
-
-/* Sentence candidate buttons (disambiguation) */
 
 #lodvault-lens-overlay-root .lodvault-lens-sentence-candidate {
   display: block;
   width: 100%;
   margin-top: 2px;
-  padding: 7px 2px;
+  padding: var(--lv-s-2) 2px;
   border: 0;
-  border-bottom: 1px solid var(--lv-border);
+  border-bottom: 1px solid var(--lv-line);
   border-radius: 0;
   background: transparent;
   color: var(--lv-text);
-  font: inherit;
-  font-size: 12px;
+  font-size: var(--lv-fs-sm);
   text-align: left;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background-color var(--lv-dur-fast);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-sentence-candidate:hover {
-  background: var(--lv-accent-soft);
+  background: var(--lv-tint);
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-sentence-candidate strong {
@@ -770,31 +735,15 @@
 }
 
 #lodvault-lens-overlay-root .lodvault-lens-sentence-candidate span {
-  color: var(--lv-muted);
-  font-size: 11px;
   margin-left: 6px;
+  color: var(--lv-muted);
+  font-size: var(--lv-fs-xs);
 }
-
-/* Sentence save buttons inside accordion */
-
-#lodvault-lens-overlay-root .lodvault-lens-sentence-save {
-  padding: 3px 8px;
-  font-size: 11px;
-  gap: 3px;
-}
-
-#lodvault-lens-overlay-root .lodvault-lens-bulk-study {
-  padding: 4px 8px;
-  font-size: 12px;
-  gap: 3px;
-}
-
-/* Sentence loading state */
 
 #lodvault-lens-overlay-root .lodvault-lens-sentence-loading {
-  padding: 16px 0;
+  padding: var(--lv-s-4) 0;
   color: var(--lv-muted);
-  font-size: 12px;
+  font-size: var(--lv-fs-xs);
   text-align: center;
 }
 
@@ -816,4 +765,3 @@
     animation: none !important;
   }
 }
-

@@ -9,38 +9,6 @@
   const decks = () => globalThis.LodVaultDecks;
   const state = { org: null, entriesById: new Map(), activeTag: "", doc: null, onFilter: null };
 
-  const STYLE = `
-    .lv-tags { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .lv-tag {
-      display: inline-flex; align-items: center; gap: 2px; min-height: 26px; padding: 0 4px 0 10px;
-      border-radius: 999px; background: var(--tint, rgba(168,218,220,.07)); border: 1px solid var(--line-strong);
-      color: var(--text); font-size: 12px; font-weight: 600;
-    }
-    .lv-tag button {
-      border: 0; background: transparent; color: var(--muted); font-size: 14px; line-height: 1;
-      width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
-    }
-    .lv-tag button:hover, .lv-tag button:focus-visible { color: var(--text); background: var(--line-strong); }
-    .lv-tag-add {
-      min-height: 26px; padding: 0 10px; border-radius: 999px; border: 1px dashed var(--line-strong);
-      background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
-    }
-    .lv-tag-add:hover, .lv-tag-add:focus-visible { color: var(--text); border-color: var(--teal); }
-    .lv-tag-input {
-      min-height: 26px; width: 150px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--teal);
-      background: transparent; color: var(--text); font: inherit; font-size: 12px;
-    }
-    .lv-tag-filter { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
-    .lv-tag-filter[hidden] { display: none; }
-    .lv-tag-filter button {
-      min-height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line-strong);
-      background: transparent; color: var(--text-2, var(--muted)); font-size: 12px; font-weight: 600; cursor: pointer;
-    }
-    .lv-tag-filter button[aria-pressed="true"] { border-color: var(--teal); color: var(--text); background: var(--tint, rgba(168,218,220,.07)); }
-    .lv-tag-filter .lv-save-deck { border-style: dashed; }
-    .entry.lv-tag-hidden { display: none !important; }
-  `;
-
   function el(doc, tag, attrs = {}, text = "") {
     const node = doc.createElement(tag);
     for (const [key, value] of Object.entries(attrs)) {
@@ -76,7 +44,12 @@
     row.replaceChildren(
       ...tags.map((tag) => {
         const chip = el(doc, "span", { className: "lv-tag", "data-tag": tag }, `#${tag}`);
-        const remove = el(doc, "button", { type: "button", "aria-label": `Remove tag ${tag} from ${word}`, title: "Remove tag" }, "×");
+        const remove = el(doc, "button", { type: "button", "aria-label": `Remove tag ${tag} from ${word}`, title: "Remove tag" });
+        // The tag row lives in the Vault's generated document, which cannot
+        // load icons.js; inline the same SVG markup the export builder uses.
+        const store = globalThis.LodVaultStore;
+        if (store?.iconMarkup && store?.setHtml) store.setHtml(remove, store.iconMarkup("x", { size: "sm" }));
+        else remove.textContent = "×";
         remove.addEventListener("click", () => {
           void updateTags(id, tags.filter((item) => item !== tag), row);
         });
@@ -191,7 +164,7 @@
     let warning = doc.getElementById("lv-tag-sync-warning");
     if (!warning) {
       warning = el(doc, "p", { id: "lv-tag-sync-warning", role: "status" });
-      warning.style.cssText = "padding:12px;border:1px solid #d69b45;border-radius:8px;color:var(--text);background:var(--tint);";
+      warning.style.cssText = "padding:12px;border:1px solid var(--warn-line);border-radius:8px;color:var(--text);background:var(--tint);";
       const anchor = doc.getElementById("search-status") || doc.getElementById("search-input") || doc.body.firstChild;
       if (anchor) anchor.before(warning);
       else doc.body.append(warning);
@@ -218,11 +191,6 @@
     state.doc = doc;
     state.entriesById = entriesById;
     state.onFilter = onFilter;
-    if (!doc.getElementById("lv-tags-style")) {
-      const style = el(doc, "style", { id: "lv-tags-style" });
-      style.textContent = STYLE;
-      doc.head.append(style);
-    }
     state.org = await decks().readOrg();
     for (const entryElement of doc.querySelectorAll(".entry[data-id]")) renderEntryTags(entryElement);
     renderTagFilter();
@@ -241,7 +209,7 @@
   }
 
   function buildDialog(doc) {
-    const dialog = el(doc, "dialog", { id: "deck-dialog", className: "deck-dialog", "aria-labelledby": "deck-dialog-title" });
+    const dialog = el(doc, "dialog", { id: "deck-dialog", className: "dialog deck-dialog", "aria-labelledby": "deck-dialog-title" });
     const form = el(doc, "form", { method: "dialog", className: "deck-form" });
     const name = el(doc, "input", { type: "text", id: "deck-name", maxlength: "32", required: true, placeholder: "e.g. Food nouns" });
     const tag = el(doc, "select", { id: "deck-tag" });
@@ -335,7 +303,9 @@
     list.replaceChildren(...saved.map((deck) => {
       const item = el(doc, "li", {});
       item.append(el(doc, "strong", {}, deck.name), el(doc, "span", { className: "deck-note" }, decks().describeFilter(deck.f)));
-      const remove = el(doc, "button", { type: "button", className: "icon-btn is-danger", "aria-label": `Delete deck ${deck.name}`, title: "Delete deck" }, "×");
+      const remove = el(doc, "button", { type: "button", className: "icon-btn is-danger", "aria-label": `Delete deck ${deck.name}`, title: "Delete deck" });
+      if (globalThis.LodIcons && doc === globalThis.document) globalThis.LodIcons.setIcon(remove, "x");
+      else remove.textContent = "×";
       remove.addEventListener("click", async () => {
         await decks().deleteDeck(deck.id);
         state.org = await decks().readOrg();
