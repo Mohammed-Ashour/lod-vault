@@ -325,8 +325,10 @@ test("background keeps the local verification timestamp out of sync writes", asy
   assert.equal(pushCalls, 0);
 });
 
-test("background registers the lens context menu during boot", () => {
+test("background registers the lens context menu during boot", async () => {
   const background = loadBackgroundScript();
+  // registerContextMenus is async (promise-style chrome APIs); let it settle.
+  await new Promise((resolve) => setTimeout(resolve, 0));
   const menu = background.createdContextMenus[background.createdContextMenus.length - 1];
 
   assert.equal(background.removedContextMenus.length, 1);

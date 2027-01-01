@@ -9,6 +9,10 @@ if ! command -v zip >/dev/null 2>&1; then
   exit 1
 fi
 
+# Guard against packaging a stale background bundle when this script is
+# invoked directly (npm run package:release and CI both check separately).
+node scripts/build-background.mjs --check
+
 VERSION="$(node -pe "require('./manifest.json').version")"
 OUT_DIR="$ROOT_DIR/dist"
 STAGE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/lodvault-release.XXXXXX")"
@@ -50,6 +54,7 @@ cp \
   scripts/card-registry.js \
   scripts/flashcards-exercises.js \
   scripts/icons.js \
+  scripts/import.js \
   scripts/inpage-ui.js \
   scripts/lens-lookup.js \
   scripts/lexicon-store.js \
@@ -93,6 +98,9 @@ cp "$OUT_ZIP_VERSIONED" "$OUT_ZIP_LATEST"
 
 # Firefox artifact: Chrome rejects background.scripts in MV3, Firefox
 # requires it — emit a Firefox-only manifest and rebuild the zip.
+# Also strip the Chrome CRX "key" (meaningless to Firefox/AMO).
+# browser_specific_settings is kept in both builds: Firefox requires it,
+# Chrome ignores it.
 (
   cd "$STAGE_DIR"
   python3 - <<'PY'
@@ -100,6 +108,7 @@ import json
 with open("manifest.json") as f:
     manifest = json.load(f)
 manifest["background"] = {"scripts": ["scripts/background-bundle.js"]}
+manifest.pop("key", None)  # Chrome CRX key — not valid for Firefox/AMO
 with open("manifest.json", "w") as f:
     json.dump(manifest, f, indent=2)
     f.write("\n")

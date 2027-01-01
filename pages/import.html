@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Restore JSON — LODVault</title>
+  <script src="../scripts/theme-init.js"></script>
+  <script src="../scripts/icons.js"></script>
+  <link rel="stylesheet" href="../styles/tokens.css">
+  <link rel="stylesheet" href="../styles/components.css">
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 48px 24px;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .import-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      max-width: 520px;
+      width: 100%;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
+    }
+    h1 { font-size: 20px; margin: 0 0 6px; }
+    .lead { color: var(--muted); margin: 0 0 20px; font-size: 14px; }
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 32px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      margin-bottom: 16px;
+    }
+    .dropzone:hover, .dropzone.is-over {
+      border-color: var(--accent);
+      background: var(--accent-subtle, rgba(76, 141, 255, 0.06));
+    }
+    .dropzone p { margin: 0; color: var(--muted); font-size: 14px; }
+    .dropzone .dropzone-title { color: var(--text); font-weight: 600; margin-bottom: 4px; }
+    #file-input { display: none; }
+    .status {
+      margin: 12px 0;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      display: none;
+    }
+    .status.is-visible { display: block; }
+    .status.is-ok { background: var(--ok-subtle, rgba(52, 211, 153, 0.1)); color: var(--ok); }
+    .status.is-err { background: var(--err-subtle, rgba(248, 113, 113, 0.1)); color: var(--err); }
+    .status.is-busy { background: var(--accent-subtle, rgba(76, 141, 255, 0.1)); color: var(--accent); }
+    .preview {
+      display: none;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .preview.is-visible { display: block; }
+    .preview h2 { font-size: 16px; margin: 0 0 8px; }
+    .preview-summary { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+    .preview-details {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 16px;
+      font-size: 14px;
+    }
+    .preview-details li {
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .preview-details li:last-child { border-bottom: none; }
+    .actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-top: 16px;
+    }
+    .done-btn { display: none; }
+    .done-btn.is-visible { display: inline-flex; }
+  </style>
+</head>
+<body>
+  <main class="import-card">
+    <h1>Restore JSON backup</h1>
+    <p class="lead">Choose a LODVault JSON backup file to merge into your vault. Merging never removes existing words.</p>
+
+    <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Choose a JSON backup file">
+      <p class="dropzone-title">Click to choose a file</p>
+      <p>or drag and drop a .json backup here</p>
+    </div>
+    <input id="file-input" type="file" accept="application/json,.json">
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <section id="preview" class="preview" aria-labelledby="preview-title">
+      <h2 id="preview-title">Backup file</h2>
+      <p id="preview-summary" class="preview-summary"></p>
+      <ul id="preview-details" class="preview-details"></ul>
+      <div class="actions">
+        <button id="confirm-btn" class="btn-primary" type="button">Merge backup</button>
+        <button id="cancel-btn" class="text-link" type="button">Cancel</button>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button id="done-btn" class="btn-primary done-btn" type="button">Done — close tab</button>
+    </div>
+  </main>
+
+  <script src="../scripts/srs.js"></script>
+  <script src="../scripts/store-core.js"></script>
+  <script src="../scripts/note-autosave.js"></script>
+  <script src="../scripts/entry-presenter.js"></script>
+  <script src="../scripts/shared.js"></script>
+  <script src="../scripts/activity.js"></script>
+  <script src="../scripts/decks.js"></script>
+  <script src="../scripts/compress.js"></script>
+  <script src="../scripts/sync.js"></script>
+  <script src="../scripts/lexicon-store.js"></script>
+  <script src="../scripts/import.js"></script>
+  <script src="../scripts/theme.js"></script>
+</body>
+</html>

@@ -17,8 +17,8 @@ function loadInpageUi({ chromeStorage = null, chromeOnChanged = null } = {}) {
     ? {
         storage: {
           local: {
-            get(key, callback) {
-              callback(chromeStorage || {});
+            get(key) {
+              return Promise.resolve(chromeStorage || {});
             }
           },
           onChanged: chromeOnChanged || { addListener() {} }
@@ -140,7 +140,7 @@ test("bindTheme with null returns null", () => {
   assert.equal(ui.bindTheme(null), null);
 });
 
-test("installThemeWatch reads the stored theme from chrome.storage.local", () => {
+test("installThemeWatch reads the stored theme from chrome.storage.local", async () => {
   const { dom, ui } = loadInpageUi({
     chromeStorage: { "lodVault.theme": "light" }
   });
@@ -148,7 +148,9 @@ test("installThemeWatch reads the stored theme from chrome.storage.local", () =>
   dom.window.document.body.appendChild(el);
 
   ui.bindTheme(el);
-  // The storage.get callback fires synchronously in our stub.
+  // The storage.get promise resolves on the next microtask.
+  await Promise.resolve();
+  await Promise.resolve();
   assert.equal(el.getAttribute("data-lv-theme"), "light");
 });
 

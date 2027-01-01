@@ -13,7 +13,7 @@
     "build:background": "node scripts/build-background.mjs",
     "build:inpage-tokens": "node scripts/build-inpage-tokens.mjs",
     "package:release": "npm run build:background && bash scripts/build_release_zip.sh",
-    "lint": "npm run package:release && web-ext lint --source-dir dist/lodvault-firefox.zip"
+    "lint": "npm run package:release && rm -rf dist/fx-lint && mkdir -p dist/fx-lint && unzip -qo dist/lodvault-firefox.zip -d dist/fx-lint && web-ext lint --source-dir dist/fx-lint"
   },
   "devDependencies": {
     "jsdom": "^26.0.0",
