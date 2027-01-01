@@ -160,19 +160,6 @@
             <span>Include dictionary details in the backup (bigger file)</span>
           </label>
         </div>
-
-        <section id="restore-preview" class="card-section restore-preview is-hidden" aria-labelledby="restore-preview-title">
-          <div class="card-head">
-            <h3 id="restore-preview-title" class="card-subtitle">Backup file</h3>
-            <span id="restore-preview-chip" class="status-chip is-neutral">Review</span>
-          </div>
-          <p id="restore-preview-summary" class="card-copy restore-preview-copy"></p>
-          <ul id="restore-preview-details" class="restore-preview-details"></ul>
-          <div class="card-actions">
-            <button id="restore-confirm" class="btn-primary" type="button">Merge backup</button>
-            <button id="restore-cancel" class="text-link" type="button">Cancel</button>
-          </div>
-        </section>
       </section>
 
       <section class="card sync-card sync-row" aria-labelledby="sync-title">
@@ -228,8 +215,6 @@
         </section>
       </section>
     </section>
-
-    <input id="import-json-file" type="file" accept="application/json,.json" hidden>
 
     <footer class="popup-feedback" aria-label="Action status">
       <div id="action-feedback" class="popup-feedback-message is-hidden" role="status" aria-live="polite"></div>

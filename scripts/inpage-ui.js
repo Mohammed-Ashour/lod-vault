@@ -116,10 +116,9 @@
     themeWatchInstalled = true;
     const storage = globalThis.chrome?.storage;
     try {
-      storage?.local?.get?.(THEME_KEY, (items) => {
-        void globalThis.chrome?.runtime?.lastError;
+      storage?.local?.get?.(THEME_KEY)?.then?.((items) => {
         setTheme(items?.[THEME_KEY]);
-      });
+      })?.catch?.(() => {});
       storage?.onChanged?.addListener?.((changes, areaName) => {
         if (areaName === "local" && changes?.[THEME_KEY]) {
           setTheme(changes[THEME_KEY].newValue);
