@@ -33,23 +33,9 @@ test("popup search sits outside the only Words scroller, including current-page 
   assert.equal(app.get("current-page-card").tagName, "ARTICLE");
 });
 
-test("tabs and source controls support arrows, Home, End and one tab stop", async (t) => {
+test("source switch supports arrows, Home, End and one tab stop", async (t) => {
   const app = await popup(t);
-  // Three tabs: Today, Words, Data.
-  app.get("words-tab").focus();
-  key(app, app.get("words-tab"), "ArrowRight");
-  assert.equal(app.get("stats-tab").getAttribute("aria-selected"), "true");
-  assert.equal(app.doc.activeElement, app.get("stats-tab"));
-  assert.equal(app.get("words-tab").tabIndex, -1);
-  // Home moves to the first tab (Today), End to the last (Data).
-  key(app, app.get("stats-tab"), "Home");
-  assert.equal(app.doc.activeElement, app.get("today-tab"));
-  assert.equal(app.get("today-tab").getAttribute("aria-selected"), "true");
-  key(app, app.get("today-tab"), "End");
-  assert.equal(app.doc.activeElement, app.get("stats-tab"));
-  // ArrowRight wraps from the last tab back to the first.
-  key(app, app.get("stats-tab"), "ArrowRight");
-  assert.equal(app.doc.activeElement, app.get("today-tab"));
+  // The search source radio group keeps roving tabindex + arrow keys.
   key(app, app.get("search-source-vault"), "End");
   assert.equal(app.doc.activeElement, app.get("search-source-lod"));
   assert.equal(app.get("search-source-vault").tabIndex, -1);
@@ -57,6 +43,24 @@ test("tabs and source controls support arrows, Home, End and one tab stop", asyn
   key(app, app.get("search-source-lod"), "ArrowRight");
   assert.equal(app.doc.activeElement, app.get("search-source-vault"));
   assert.equal(app.get("search-source-lod").tabIndex, -1);
+});
+
+test("data pane gear toggles between main and stats panes", async (t) => {
+  const app = await popup(t);
+  const gear = app.get("toggle-data-pane");
+  assert.equal(app.get("main-pane").classList.contains("is-active"), true);
+  assert.equal(app.get("stats-pane").classList.contains("is-active"), false);
+  assert.equal(gear.getAttribute("aria-expanded"), "false");
+
+  gear.click();
+  assert.equal(app.get("main-pane").classList.contains("is-active"), false);
+  assert.equal(app.get("stats-pane").classList.contains("is-active"), true);
+  assert.equal(gear.getAttribute("aria-expanded"), "true");
+
+  gear.click();
+  assert.equal(app.get("main-pane").classList.contains("is-active"), true);
+  assert.equal(app.get("stats-pane").classList.contains("is-active"), false);
+  assert.equal(gear.getAttribute("aria-expanded"), "false");
 });
 
 test("source round trips retain dictionary editors, drafts, details and each scroll offset", async (t) => {

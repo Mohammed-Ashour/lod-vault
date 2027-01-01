@@ -31,20 +31,78 @@ test("popup paints local words before reading remote sync status", async () => {
 
   try {
     const document = dom.window.document;
-    // The popup opens on Today; local words are already painted in the Words pane.
-    assert.equal(document.getElementById("today-pane").classList.contains("is-active"), true);
-    assert.equal(document.getElementById("words-pane").classList.contains("is-active"), false);
+    // The popup opens on the main pane; local words are already painted.
+    assert.equal(document.getElementById("main-pane").classList.contains("is-active"), true);
     assert.equal(document.getElementById("stats-pane").classList.contains("is-active"), false);
-    assert.equal(document.getElementById("today-tab").getAttribute("aria-selected"), "true");
     assert.equal(document.querySelectorAll(".saved-item").length, 2);
     assert.equal(syncReads, 0);
 
-    document.getElementById("stats-tab").click();
+    document.getElementById("toggle-data-pane").click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     assert.equal(syncReads, 1);
   } finally {
     releaseSync({ ok: true, hasSyncData: false, hasSyncWords: false });
   }
+});
+
+test("popup Data pane toggle moves focus into the shown pane and Escape returns to the toggle", async () => {
+  const { dom } = await loadPopupScript({ entries: makeEntries(1) });
+  const document = dom.window.document;
+  const dataToggle = document.getElementById("toggle-data-pane");
+  const mainPane = document.getElementById("main-pane");
+  const statsPane = document.getElementById("stats-pane");
+  const wordsScroll = document.getElementById("words-scroll");
+
+  // Panes can receive programmatic focus so focus can follow the view switch.
+  assert.equal(mainPane.getAttribute("tabindex"), "-1");
+  assert.equal(statsPane.getAttribute("tabindex"), "-1");
+  assert.equal(document.activeElement, document.body);
+
+  // Opening the Data pane moves focus into it and exposes the expanded state.
+  dataToggle.click();
+  await flush();
+  assert.equal(statsPane.classList.contains("is-active"), true);
+  assert.equal(mainPane.classList.contains("is-active"), false);
+  assert.equal(dataToggle.getAttribute("aria-expanded"), "true");
+  assert.equal(document.activeElement, statsPane);
+
+  // Escape inside the Data pane returns to the main pane and restores focus
+  // to the toggle that opened it.
+  statsPane.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  assert.equal(mainPane.classList.contains("is-active"), true);
+  assert.equal(statsPane.classList.contains("is-active"), false);
+  assert.equal(dataToggle.getAttribute("aria-expanded"), "false");
+  assert.equal(document.activeElement, dataToggle);
+
+  // Escape does nothing while the main pane is showing.
+  dataToggle.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  assert.equal(mainPane.classList.contains("is-active"), true);
+  assert.equal(document.activeElement, dataToggle);
+
+  // Toggling back through the header moves focus into the main pane.
+  dataToggle.click();
+  await flush();
+  assert.equal(document.activeElement, statsPane);
+  dataToggle.click();
+  await flush();
+  assert.equal(mainPane.classList.contains("is-active"), true);
+  assert.equal(document.activeElement, mainPane);
+
+  // A scrolled Data pane reopens at the top, while the words scroller keeps
+  // its own scroll position across the switches.
+  wordsScroll.scrollTop = 60;
+  dataToggle.click();
+  await flush();
+  statsPane.scrollTop = 140;
+  statsPane.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  assert.equal(mainPane.classList.contains("is-active"), true);
+  assert.equal(wordsScroll.scrollTop, 60);
+  dataToggle.click();
+  await flush();
+  assert.equal(statsPane.classList.contains("is-active"), true);
+  assert.equal(statsPane.scrollTop, 0);
+  assert.equal(wordsScroll.scrollTop, 60);
+  assert.equal(document.activeElement, statsPane);
 });
 
 test("popup shows recent saved words by default without requiring a search", async () => {
@@ -280,7 +338,7 @@ function flush() {
 }
 
 async function openStats(dom) {
-  dom.window.document.getElementById("stats-tab").click();
+  dom.window.document.getElementById("toggle-data-pane").click();
   await flush();
   await flush();
 }
@@ -801,34 +859,39 @@ function makeFlashcardMeta(reviewedIds, dueIds) {
   return meta;
 }
 
-test("popup study row shows due and new counts with a start-review action", async () => {
+test("popup study strip shows due and new counts with a review action", async () => {
   const entries = makeEntries(4);
   const flashcardMeta = makeFlashcardMeta(["WORD1", "WORD2", "WORD4"], ["WORD1", "WORD4"]);
 
   const { dom } = await loadPopupScript({ entries, flashcardMeta });
 
+  const strip = dom.window.document.getElementById("study-strip");
   const summary = dom.window.document.getElementById("study-summary");
   const button = dom.window.document.getElementById("start-due-review");
 
   // WORD1 due, WORD2 scheduled later, WORD3 never reviewed (new), WORD4 due.
+  assert.equal(strip.classList.contains("is-hidden"), false);
   assert.equal(summary.textContent, "2 due · 1 new");
-  assert.equal(button.textContent, "Start review");
-  assert.equal(summary.classList.contains("is-empty"), false);
+  assert.equal(button.textContent, "Review");
 });
 
-test("popup study row adapts when nothing is due and when the vault is empty", async () => {
+test("popup study strip shows an all-done message when nothing is due", async () => {
   const entries = makeEntries(2);
+  // Reviewed today, nothing due: "All done for today".
   const flashcardMeta = makeFlashcardMeta(["WORD1", "WORD2"], []);
 
   const { dom } = await loadPopupScript({ entries, flashcardMeta });
 
+  const strip = dom.window.document.getElementById("study-strip");
   const summary = dom.window.document.getElementById("study-summary");
   const button = dom.window.document.getElementById("start-due-review");
 
+  assert.equal(strip.classList.contains("is-hidden"), false);
   assert.equal(summary.textContent, "All done for today");
   assert.equal(summary.classList.contains("is-empty"), true);
   assert.equal(button.textContent, "Study cards");
 
+  // Empty vault, no reviews at all: "Nothing due right now".
   const { dom: emptyDom } = await loadPopupScript({ flashcardMeta: {} });
   assert.equal(emptyDom.window.document.getElementById("study-summary").textContent, "Nothing due right now");
 });
@@ -844,9 +907,41 @@ test("popup Start review deep-links to the Today deck when cards are due", async
   assert.equal(createdTabs[0], "chrome-extension://test/pages/flashcards.html?deck=today");
 });
 
-test("popup Study cards opens the plain flashcards page when nothing is due", async () => {
+test("popup Review opens the plain flashcards page when nothing is due", async () => {
   const { dom, createdTabs } = await loadPopupScript({});
 
+  dom.window.document.getElementById("start-due-review").click();
+
+  assert.equal(createdTabs.length, 1);
+  assert.equal(createdTabs[0], "chrome-extension://test/pages/flashcards.html");
+});
+
+test("popup Review opens plain flashcards when daily limit reached but cards are still due", async () => {
+  // dueCount > 0 (cards are due) but queue.length === 0 (daily review limit
+  // already reached). The button must NOT open ?deck=today (empty deck).
+  const entries = makeEntries(3);
+  const now = Date.now();
+  const flashcardMeta = {};
+  for (const entry of entries) {
+    flashcardMeta[entry.id] = {
+      totalReviews: 20,
+      reviews: [{ date: new Date(now).toISOString(), rating: 3 }],
+      interval: 1,
+      dueAt: new Date(now - 3600e3).toISOString() // all due
+    };
+  }
+  const { dom, createdTabs } = await loadPopupScript({
+    entries,
+    flashcardMeta,
+    storeOverrides: {
+      async getFlashcardSettings() {
+        return { newPerDay: 0, maxReviewsPerDay: 1, newCardsPerDay: 0 };
+      }
+    }
+  });
+
+  // All 3 cards are due but the daily limit of 1 was already hit by 20 reviews.
+  // The summary should still show due counts, but the button opens plain flashcards.
   dom.window.document.getElementById("start-due-review").click();
 
   assert.equal(createdTabs.length, 1);
@@ -862,7 +957,7 @@ test("popup Restore JSON button opens the import page in a new tab", async () =>
   assert.equal(createdTabs[0], "chrome-extension://test/pages/import.html");
 });
 
-test("popup refreshes the study banner on flashcard-meta storage changes", async () => {
+test("popup refreshes the study strip on flashcard-meta storage changes", async () => {
   const entries = makeEntries(2);
   const flashcardMeta = makeFlashcardMeta(["WORD1"], []);
   const { dom, chrome } = await loadPopupScript({ entries, flashcardMeta });
@@ -880,7 +975,7 @@ test("popup refreshes the study banner on flashcard-meta storage changes", async
   await flush();
 
   assert.equal(summary.textContent, "1 due");
-  assert.equal(dom.window.document.getElementById("start-due-review").textContent, "Start review");
+  assert.equal(dom.window.document.getElementById("start-due-review").textContent, "Review");
 });
 
 test("popup marks a portable backup stale when review progress moved past the export", async () => {
@@ -909,21 +1004,20 @@ test("popup marks a portable backup stale when review progress moved past the ex
   assert.match(portableStatus.textContent, /Newer local changes are not included yet/i);
 });
 
-test("popup keeps data controls in the Data tab, separate from learner actions", async () => {
+test("popup keeps data controls in the Data pane, separate from learner actions", async () => {
   const { dom } = await loadPopupScript({ entries: makeEntries(1) });
   const document = dom.window.document;
 
-  // The old <details> disclosure was replaced by the Data tab.
+  // The old <details> disclosure was replaced by the Data pane.
   assert.equal(document.getElementById("data-settings"), null);
 
   const statsPane = document.getElementById("stats-pane");
-  const wordsPane = document.getElementById("words-pane");
-  const todayPane = document.getElementById("today-pane");
+  const mainPane = document.getElementById("main-pane");
   const syncRow = document.querySelector(".sync-row");
   const currentCard = document.getElementById("current-page-card");
-  const studyCard = document.getElementById("study-card");
+  const studyStrip = document.getElementById("study-strip");
 
-  // Sync, backup, restore, history import and exports live in the Data tab.
+  // Sync, backup, restore, history import and exports live in the Data pane.
   for (const id of [
     "sync-language-chips",
     "export-json",
@@ -933,22 +1027,25 @@ test("popup keeps data controls in the Data tab, separate from learner actions",
     "export-anki",
     "portable-backup-card"
   ]) {
-    assert.ok(statsPane.contains(document.getElementById(id)), `${id} should be inside the Data tab`);
-    assert.equal(wordsPane.contains(document.getElementById(id)), false, `${id} should not be in Words`);
-    assert.equal(todayPane.contains(document.getElementById(id)), false, `${id} should not be in Today`);
+    assert.ok(statsPane.contains(document.getElementById(id)), `${id} should be inside the Data pane`);
+    assert.equal(mainPane.contains(document.getElementById(id)), false, `${id} should not be in the main pane`);
   }
   assert.ok(statsPane.contains(syncRow));
 
-  // Header navigation stays direct; the visible Data tab makes a
-  // duplicate settings gear unnecessary.
+  // Vault stats live in the Data pane too.
+  for (const id of ["favorite-count", "study-count", "history-count", "total-count"]) {
+    assert.ok(statsPane.contains(document.getElementById(id)), `${id} should be inside the Data pane`);
+  }
+
+  // Header navigation stays direct; the gear toggles the Data pane.
   assert.ok(document.querySelector(".popup-head .theme-btn"), "theme button lives in the header");
   assert.ok(document.querySelector(".popup-head #open-flashcards"));
   assert.ok(document.querySelector(".popup-head #open-preview"));
-  assert.equal(document.getElementById("open-settings"), null);
+  assert.ok(document.querySelector(".popup-head #toggle-data-pane"), "gear button toggles the Data pane");
 
   // Learner actions come before data management in the tab order.
   assert.ok(currentCard.compareDocumentPosition(statsPane) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
-  assert.ok(studyCard.compareDocumentPosition(statsPane) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.ok(studyStrip.compareDocumentPosition(statsPane) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
 });
 
 test("popup backup card stays visible and actionable while a backup is needed", async () => {
@@ -1001,7 +1098,7 @@ test("popup backup card shows an up-to-date state while the portable backup is c
   assert.equal(portableChip.textContent.trim(), "Up to date");
 });
 
-test("popup study banner ignores stale out-of-order flashcard-meta reads", async () => {
+test("popup study strip ignores stale out-of-order flashcard-meta reads", async () => {
   const entries = makeEntries(2);
   const flashcardMeta = makeFlashcardMeta(["WORD1"], []);
   const resolvers = [];
@@ -1038,16 +1135,16 @@ test("popup study banner ignores stale out-of-order flashcard-meta reads", async
   resolvers[1](structuredClone(flashcardMeta));
   await flush();
 
-  // ...then the older read resolves with the pre-change meta. The banner
+  // ...then the older read resolves with the pre-change meta. The strip
   // must keep the newer counts instead of repainting with stale ones.
   resolvers[0](structuredClone(makeFlashcardMeta(["WORD1"], [])));
   await flush();
 
   assert.equal(summary.textContent, "1 due");
-  assert.equal(dom.window.document.getElementById("start-due-review").textContent, "Start review");
+  assert.equal(dom.window.document.getElementById("start-due-review").textContent, "Review");
 });
 
-test("popup Today counts only what the queue will serve", async () => {
+test("popup study strip counts only what the queue will serve", async () => {
   const entries = [
     ...makeEntries(8),
     { id: "OLD1", word: "Old", url: "https://lod.lu/artikel/OLD1", history: true, visitCount: 1 }
@@ -1056,10 +1153,10 @@ test("popup Today counts only what the queue will serve", async () => {
 
   // Five new words fit the target. The other Study words and the history-only word wait.
   assert.equal(dom.window.document.getElementById("study-summary").textContent, "5 new");
-  assert.equal(dom.window.document.getElementById("start-due-review").textContent, "Start review");
+  assert.equal(dom.window.document.getElementById("start-due-review").textContent, "Review");
 });
 
-test("popup Today shows streak and reviewed-today once there is activity", async () => {
+test("popup study strip shows streak and reviewed-today chips once there is activity", async () => {
   const yesterday = new Date(Date.now() - 86400e3).toISOString();
   const flashcardMeta = {
     WORD1: {
@@ -1081,7 +1178,7 @@ test("popup Today shows streak and reviewed-today once there is activity", async
   assert.equal(quiet.window.document.getElementById("study-activity").classList.contains("is-hidden"), true);
 });
 
-test("popup Today keeps the default target when storage reads fail", async () => {
+test("popup study strip keeps the default target when storage reads fail", async () => {
   const { dom } = await loadPopupScript({
     entries: makeEntries(30),
     storeOverrides: {

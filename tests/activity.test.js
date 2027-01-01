@@ -326,7 +326,7 @@ test("JSON backups carry daily activity and restore merges it", async () => {
   assert.deepEqual(plain(restored.d), { [TODAY_REAL - 10]: [10, 1, 0], [TODAY_REAL - 9]: [2, 0, 0] });
 });
 
-test("the popup Today card shows the synced streak", async () => {
+test("the popup study strip shows the synced streak", async () => {
   const { loadPopupScript } = require("./helpers/loaders");
   const now = new Date().toISOString();
   const flashcardMeta = {

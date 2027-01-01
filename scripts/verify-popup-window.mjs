@@ -77,14 +77,13 @@ try {
   }
   const fixtures = Object.values(seed.local['lodVault.entries']);
   await evaluate(sessionId, `LodVaultLensLookup.search=async()=>({candidates:${JSON.stringify(fixtures)}})`);
-  // The popup opens on the Today tab; switch to Words so search geometry and
-  // the results scroller are measurable, as they were when Words was the default.
-  await evaluate(sessionId, `document.getElementById('words-tab').click()`);
+  // The popup opens on the main pane with search and the results scroller
+  // already visible; no tab switch is needed.
   await sleep(100);
   const measure = () => evaluate(sessionId, `(() => {const r=document.querySelector('.search-box').getBoundingClientRect(),f=document.querySelector('.popup-feedback').getBoundingClientRect();return {width:innerWidth,height:innerHeight,contentWidth:document.body.clientWidth,search:[r.x,r.y,r.width,r.height],footerBottom:f.bottom,resultsHeight:document.getElementById('words-scroll').clientHeight};})()`);
   const initial = await measure();
   assert.equal(initial.contentWidth, 420, 'Fixed preferred content width survives native auto-sizing');
-  assert.ok(initial.height >= 360 && initial.height <= 600, 'Popup does not collapse to its initial intrinsic height');
+  assert.ok(initial.height >= 360 && initial.height <= 500, 'Popup does not collapse to its initial intrinsic height');
   assert.ok(initial.footerBottom <= initial.height + .1 && initial.resultsHeight >= 90, 'Clamped native window keeps footer and results reachable');
   const states = [];
   for (const scenario of ['idle', 'results', 'empty', 'error', 'loading']) {
@@ -101,7 +100,7 @@ try {
     states.push(scenario);
     await evaluate(sessionId, `document.getElementById('search-source-vault').click()`);
   }
-  await evaluate(sessionId, `document.getElementById('stats-tab').click()`);
+  await evaluate(sessionId, `document.getElementById('toggle-data-pane').click()`);
   await sleep(100);
   const settings = await evaluate(sessionId, '({width:innerWidth,height:innerHeight})');
   assert.equal(settings.width, initial.width); assert.equal(settings.height, initial.height);

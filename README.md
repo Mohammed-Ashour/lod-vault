@@ -28,9 +28,9 @@ The Chrome Web Store version may lag behind this repository while an update is u
 
 <img src="docs/screenshots/popup-blue-night.png" width="380" alt="LODVault popup — Blue Night redesign" /> <img src="docs/screenshots/popup-blue-night-light.png" width="380" alt="LODVault popup — Blue Night light mode" />
 
-The popup opens on a **Today** panel with today's due and new words, your streak and Start review, then splits into **Words** and **Stats & data**. Words keeps My vault / Search LOD, search and its metadata fixed above one scrolling area. Current-page details expand inside that area without moving search. Stats & data groups sync, backup, restore, exports, counters and Auto mode. Header links take you straight to Flashcards or the Vault, and the ☀/☾ button flips the whole product between navy night and cool paper day.
+The popup shows today’s review queue above your saved words. Choose **My vault** or **Search LOD** to change where you search. Open **Data** for Auto mode, sync, backups and exports. The header also opens Cards, Vault and Progress. Use **Theme** to switch between light and dark mode.
 
-<img src="docs/screenshots/popup-stats-blue-night.png" width="380" alt="LODVault popup — Stats & data tab" /> <img src="docs/screenshots/popup-stats-blue-night-light.png" width="380" alt="LODVault popup — Stats & data tab, light mode" />
+<img src="docs/screenshots/popup-stats-blue-night.png" width="380" alt="LODVault popup — Data pane" /> <img src="docs/screenshots/popup-stats-blue-night-light.png" width="380" alt="LODVault popup — Data pane, light mode" />
 
 ---
 
@@ -196,7 +196,7 @@ The **LODVault** icon will appear in your browser toolbar.
 - Tags and decks have a separate sync budget. If the Vault warns that records were omitted, keep a JSON backup and check other devices before relying on a deletion
 
 ### Study with flashcards
-- Click **Start review** or **Flashcards** in the popup to open **Today**: learning cards first, then due reviews ordered by recall strength with new Study words interleaved up to your new-word limit (none, 5, 10, 15 or 20 a day, or no limit; default 10). An optional review limit (50, 100 or 200 a day) caps how many due words Today offers. Due reviews never use up new-word slots; when the backlog is more than twice a usual day, Today halves the new words until it is under control
+- Click **Review** or **Cards** in the popup to open **Today**: learning cards first, then due reviews ordered by recall strength with new Study words interleaved up to your new-word limit (none, 5, 10, 15 or 20 a day, or no limit; default 10). An optional review limit (50, 100 or 200 a day) caps how many due words Today offers. Due reviews never use up new-word slots; when the backlog is more than twice a usual day, Today halves the new words until it is under control
 - Today's numbers count words, not button presses: a word you missed and retried is one word
 - A word with no saved translation is asked forward in reverse and multiple-choice modes, so the answer never shows on the front
 - Change the new-word limit or pick another deck (Due today, Study list, Favorites, All saved) under **Session**

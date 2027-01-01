@@ -7,9 +7,9 @@ const { JSDOM } = require("jsdom");
 
 const repoRoot = path.resolve(__dirname, "..");
 
-function loadTheme({ savedTheme = null, bodyBackground = "#0b1520", prefersLight = false } = {}) {
+function loadTheme({ savedTheme = null, bodyBackground = "#0b1520", prefersLight = false, html = null } = {}) {
   const dom = new JSDOM(
-    `<!doctype html><html><body style="background:${bodyBackground}"><button type="button" class="theme-btn">☀</button></body></html>`,
+    html || `<!doctype html><html><body style="background:${bodyBackground}"><button type="button" class="theme-btn">☀</button></body></html>`,
     { url: "https://extension.test/pages/popup.html", pretendToBeVisual: true }
   );
 
@@ -69,7 +69,7 @@ test("theme swap suppresses transitions for one paint and fades with the old pal
   assert.equal(localStorage.getItem("blueNightTheme"), "light");
   assert.ok(document.querySelector(".theme-btn svg.i-moon"), "light theme offers the moon icon");
   assert.equal(document.querySelector(".theme-btn").textContent, "", "no glyph text remains");
-  assert.equal(document.querySelector(".theme-btn").getAttribute("aria-label"), "Switch to dark");
+  assert.equal(document.querySelector(".theme-btn").getAttribute("aria-label"), "Theme — Switch to dark");
 
   await nextFrame();
   assert.equal(root.classList.contains("theme-switching"), false, "guard is lifted after the swap paint");
@@ -85,7 +85,7 @@ test("restoring the saved theme on load does not flash a transition guard", () =
   assert.equal(root.classList.contains("light"), true);
   assert.equal(root.classList.contains("theme-switching"), false);
   assert.equal(dom.window.document.querySelector(".theme-fade"), null);
-  assert.equal(dom.window.document.querySelector(".theme-btn").getAttribute("aria-label"), "Switch to dark");
+  assert.equal(dom.window.document.querySelector(".theme-btn").getAttribute("aria-label"), "Theme — Switch to dark");
 });
 
 test("toggling back to dark reuses the swap and replaces a pending fade", async () => {
@@ -115,4 +115,28 @@ test("without a saved choice the theme follows the system preference", () => {
 
   const savedDark = loadTheme({ prefersLight: true, savedTheme: "dark" });
   assert.equal(savedDark.dom.window.document.documentElement.classList.contains("light"), false, "a saved choice wins");
+});
+
+test("the popup header keeps its visible Theme label across the toggle", () => {
+  const { dom } = loadTheme({ html: fs.readFileSync(path.join(repoRoot, "pages/popup.html"), "utf8") });
+  const { document } = dom.window;
+  const button = document.querySelector(".popup-nav .theme-btn");
+  const label = button.querySelector(".nav-btn-label");
+
+  assert.equal(label.textContent.trim(), "Theme");
+  assert.equal(button.getAttribute("aria-label"), "Theme — Switch to light");
+
+  button.click();
+
+  assert.equal(button.querySelector(".nav-btn-label"), label, "the visible label node survives the icon swap");
+  assert.equal(label.textContent.trim(), "Theme", "the header still reads Theme");
+  assert.ok(button.querySelector(".nav-btn-icon svg.i-moon"), "only the icon slot is rewritten");
+  assert.equal(button.getAttribute("aria-label"), "Theme — Switch to dark");
+  assert.equal(button.title, "Switch to dark");
+
+  button.click();
+
+  assert.equal(button.querySelector(".nav-btn-label").textContent.trim(), "Theme");
+  assert.equal(button.getAttribute("aria-label"), "Theme — Switch to light");
+  assert.equal(button.title, "Switch to light");
 });

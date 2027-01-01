@@ -80,6 +80,33 @@ test("My vault is the default and typing locally sends nothing to LOD", async (t
   assert.match(app.doc.getElementById("saved-list").textContent, /Haus/);
 });
 
+test("every header nav button names its visible label in the accessible name", async (t) => {
+  const app = await setup(t);
+  const buttons = [...app.doc.querySelectorAll(".popup-nav .nav-btn")];
+  assert.deepEqual(
+    buttons.map((button) => button.querySelector(".nav-btn-label").textContent.trim()),
+    ["Cards", "Vault", "Progress", "Theme", "Data"]
+  );
+  for (const button of buttons) {
+    const visible = button.querySelector(".nav-btn-label");
+    const name = button.getAttribute("aria-label");
+    assert.equal(visible.getAttribute("aria-hidden"), "true", "the visible text is not announced twice");
+    assert.ok(name.startsWith(visible.textContent.trim()), `${visible.textContent.trim()} leads the accessible name`);
+  }
+});
+
+test("the empty vault CTA switches to LOD search and focuses the input", async (t) => {
+  const app = await setup(t);
+  assert.equal(app.doc.getElementById("empty-state").classList.contains("is-hidden"), false, "first open shows the empty vault");
+
+  app.click("#empty-search-lod");
+
+  assert.equal(app.api.state.searchSource, "lod");
+  assert.equal(app.doc.getElementById("search-source-lod").getAttribute("aria-checked"), "true");
+  assert.equal(app.input.getAttribute("aria-label"), "Search the LOD dictionary");
+  assert.equal(app.doc.activeElement, app.input, "the caret lands in the search box");
+});
+
 test("source switch continues a local query, but retains separate local and LOD queries", async (t) => {
   const app = await setup(t);
   app.type("maison");
@@ -504,50 +531,4 @@ test("destroy cancels debounced requests and ignores in-flight results", async (
   const another = await setup(t); another.click("#search-source-lod"); another.type("house"); another.api.destroy();
   await wait(400);
   assert.equal(another.searches.length, 0);
-});
-
-test("Show in Words switches from Search LOD back to My vault so the current word is visible", async (t) => {
-  const app = await setup(t, {
-    entries: [{ ...fullEntry, study: true }],
-    currentEntry: { id: "HAUS1", word: "Haus", url: "https://lod.lu/artikel/HAUS1", translations: { en: "house" } }
-  });
-
-  // Switch Words to Search LOD: the vault panel is hidden.
-  app.click("#search-source-lod");
-  await wait();
-  assert.equal(app.api.state.searchSource, "lod");
-  assert.equal(app.doc.getElementById("vault-search-results").classList.contains("is-hidden"), true);
-
-  // Clicking "Show in Words" on Today must bring back the vault list.
-  app.click("#today-current-show");
-  await wait();
-
-  assert.equal(app.api.state.searchSource, "vault");
-  assert.equal(app.doc.getElementById("vault-search-results").classList.contains("is-hidden"), false);
-  assert.equal(app.doc.getElementById("lod-search-results").classList.contains("is-hidden"), true);
-  assert.equal(app.doc.getElementById("search-source-vault").getAttribute("aria-checked"), "true");
-});
-
-test("Show in Words clears a vault search query that filters out the current word", async (t) => {
-  const app = await setup(t, {
-    entries: [
-      { ...fullEntry, study: true },
-      { id: "WAASSER1", word: "Waasser", url: "https://lod.lu/artikel/WAASSER1", translations: { en: "water" }, study: true }
-    ],
-    currentEntry: { id: "HAUS1", word: "Haus", url: "https://lod.lu/artikel/HAUS1", translations: { en: "house" } }
-  });
-
-  // Type a query that does not match the current word "Haus".
-  app.type("Waasser");
-  await wait();
-  assert.equal(app.api.state.searchQuery, "Waasser");
-  assert.equal(app.doc.getElementById("current-page-card").classList.contains("is-filtered"), true);
-
-  // Clicking "Show in Words" clears the filter so the current word is visible.
-  app.click("#today-current-show");
-  await wait();
-
-  assert.equal(app.api.state.searchQuery, "");
-  assert.equal(app.input.value, "");
-  assert.equal(app.doc.getElementById("current-page-card").classList.contains("is-filtered"), false);
 });
