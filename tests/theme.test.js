@@ -69,7 +69,7 @@ test("theme swap suppresses transitions for one paint and fades with the old pal
   assert.equal(localStorage.getItem("blueNightTheme"), "light");
   assert.ok(document.querySelector(".theme-btn svg.i-moon"), "light theme offers the moon icon");
   assert.equal(document.querySelector(".theme-btn").textContent, "", "no glyph text remains");
-  assert.equal(document.querySelector(".theme-btn").getAttribute("aria-label"), "Switch to dark");
+  assert.equal(document.querySelector(".theme-btn").getAttribute("aria-label"), "Theme — Switch to dark");
 
   await nextFrame();
   assert.equal(root.classList.contains("theme-switching"), false, "guard is lifted after the swap paint");
@@ -85,7 +85,7 @@ test("restoring the saved theme on load does not flash a transition guard", () =
   assert.equal(root.classList.contains("light"), true);
   assert.equal(root.classList.contains("theme-switching"), false);
   assert.equal(dom.window.document.querySelector(".theme-fade"), null);
-  assert.equal(dom.window.document.querySelector(".theme-btn").getAttribute("aria-label"), "Switch to dark");
+  assert.equal(dom.window.document.querySelector(".theme-btn").getAttribute("aria-label"), "Theme — Switch to dark");
 });
 
 test("toggling back to dark reuses the swap and replaces a pending fade", async () => {

@@ -317,10 +317,6 @@
       elements.currentPos = document.getElementById("current-pos");
       elements.currentExample = document.getElementById("current-example");
       elements.currentDetails = document.getElementById("current-details");
-      elements.todayCurrent = document.getElementById("today-current");
-      elements.todayCurrentWord = document.getElementById("today-current-word");
-      elements.todayCurrentGloss = document.getElementById("today-current-gloss");
-      elements.todayTabCount = document.getElementById("today-tab-count");
       elements.currentMeanings = document.getElementById("current-meanings");
       elements.currentFavorite = document.getElementById("current-favorite");
       elements.currentStudy = document.getElementById("current-study");
@@ -346,6 +342,7 @@
       elements.openPreview = document.getElementById("open-preview");
       elements.exportHtml = document.getElementById("export-html");
       elements.exportAnki = document.getElementById("export-anki");
+      elements.studyStrip = document.getElementById("study-strip");
       elements.studySummary = document.getElementById("study-summary");
       elements.studyActivity = document.getElementById("study-activity");
       elements.startDueReview = document.getElementById("start-due-review");

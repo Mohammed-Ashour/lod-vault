@@ -7,9 +7,10 @@
     const { store, chromeApi, state, elements } = ctx;
 
     function renderStudyCard({ dueCount, newCount, reviewedToday, streak }) {
-      if (!elements.studySummary) return;
+      if (!elements.studyStrip) return;
 
       const hasWork = dueCount > 0 || newCount > 0;
+
       const parts = [];
       if (dueCount > 0) parts.push(`${dueCount} due`);
       if (newCount > 0) parts.push(`${newCount} new`);
@@ -21,7 +22,7 @@
       elements.studySummary.classList.toggle("is-empty", !hasWork);
 
       if (elements.startDueReview) {
-        elements.startDueReview.textContent = hasWork ? "Start review" : "Study cards";
+        elements.startDueReview.textContent = hasWork ? "Review" : "Study cards";
       }
 
       if (elements.studyActivity) {
@@ -30,23 +31,6 @@
         if (reviewedToday > 0) activity.push(`<span class="chip">${store.escapeHtml(reviewedToday)} reviewed today</span>`);
         store.setHtml(elements.studyActivity, activity.join(""));
         elements.studyActivity.classList.toggle("is-hidden", !activity.length);
-      }
-
-      // Tab badge: the cards Start review will serve today.
-      if (elements.todayTabCount) {
-        const total = dueCount + newCount;
-        elements.todayTabCount.textContent = "";
-        elements.todayTabCount.classList.toggle("is-hidden", total <= 0);
-        if (total > 0) {
-          const count = document.createElement("span");
-          count.className = "num";
-          count.setAttribute("aria-hidden", "true");
-          count.textContent = String(total);
-          const label = document.createElement("span");
-          label.className = "sr-only";
-          label.textContent = `, ${total} card${total === 1 ? "" : "s"} to review`;
-          elements.todayTabCount.append(count, label);
-        }
       }
     }
 

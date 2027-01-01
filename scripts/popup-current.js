@@ -139,16 +139,6 @@
       elements.autoModeCard.classList.toggle("is-auto-on", state.autoMode);
     }
 
-    // A compact pointer on the Today tab; the full row lives in Words.
-    function renderTodayCurrent(entry) {
-      if (!elements.todayCurrent) return;
-      elements.todayCurrent.classList.toggle("is-hidden", !entry);
-      if (!entry) return;
-      const meaning = typeof store.getPrimaryMeaning === "function" ? store.getPrimaryMeaning(entry) : null;
-      elements.todayCurrentWord.textContent = entry.word || "";
-      elements.todayCurrentGloss.textContent = [entry.pos, meaning?.value].filter(Boolean).join(" · ");
-    }
-
     function formatVisits(entry) {
       if (!entry?.history) return "";
       const count = entry.visitCount || 1;
@@ -158,7 +148,6 @@
     function renderCurrentPageCard(savedEntry) {
       elements.currentPageCard.classList.toggle("is-empty", !state.currentEntry);
       elements.currentPageCard.classList.toggle("is-saved", Boolean(state.currentEntry && savedEntry));
-      renderTodayCurrent(state.currentEntry ? (savedEntry || state.currentEntry) : null);
       ctx.list?.syncCurrent?.();
 
       if (!state.currentEntry) {

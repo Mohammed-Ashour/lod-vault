@@ -16,43 +16,38 @@
     <header class="popup-head">
       <div class="wordmark"><b>LOD</b>Vault</div>
       <nav class="popup-nav" aria-label="Extension pages">
-        <button type="button" id="open-flashcards" class="icon-btn" aria-label="Open Flashcards" title="Flashcards"><span data-icon="cards"></span></button>
-        <button type="button" id="open-preview" class="icon-btn" aria-label="Open Vault" title="Vault"><span data-icon="library"></span></button>
-        <button type="button" id="open-stats" class="icon-btn" aria-label="Open Progress" title="Progress: streak, forecast and retention"><span data-icon="chart"></span></button>
-        <button type="button" class="icon-btn theme-btn" aria-label="Switch to light" title="Switch to light"><span data-icon="sun"></span></button>
+        <button type="button" id="open-flashcards" class="icon-btn nav-btn" aria-label="Cards — Open Flashcards" title="Flashcards">
+          <span class="nav-btn-icon"><span data-icon="cards"></span></span>
+          <span class="nav-btn-label" aria-hidden="true">Cards</span>
+        </button>
+        <button type="button" id="open-preview" class="icon-btn nav-btn" aria-label="Vault — Open Vault" title="Vault">
+          <span class="nav-btn-icon"><span data-icon="library"></span></span>
+          <span class="nav-btn-label" aria-hidden="true">Vault</span>
+        </button>
+        <button type="button" id="open-stats" class="icon-btn nav-btn" aria-label="Progress — streak, forecast and retention" title="Progress: streak, forecast and retention">
+          <span class="nav-btn-icon"><span data-icon="chart"></span></span>
+          <span class="nav-btn-label" aria-hidden="true">Progress</span>
+        </button>
+        <button type="button" class="icon-btn nav-btn theme-btn" aria-label="Theme — Switch to light" title="Switch to light">
+          <span class="nav-btn-icon"><span data-icon="sun"></span></span>
+          <span class="nav-btn-label" aria-hidden="true">Theme</span>
+        </button>
+        <button type="button" id="toggle-data-pane" class="icon-btn nav-btn" aria-label="Data — Data and settings" title="Data and settings" aria-expanded="false" aria-controls="stats-pane">
+          <span class="nav-btn-icon"><span data-icon="sliders"></span></span>
+          <span class="nav-btn-label" aria-hidden="true">Data</span>
+        </button>
       </nav>
     </header>
 
-    <nav class="popup-tabs" aria-label="Popup sections" role="tablist">
-      <button type="button" id="today-tab" class="popup-tab is-active" data-pane="today" role="tab" aria-selected="true" aria-controls="today-pane">Today<span id="today-tab-count" class="popup-tab-count is-hidden"></span></button>
-      <button type="button" id="words-tab" class="popup-tab" data-pane="words" role="tab" tabindex="-1" aria-selected="false" aria-controls="words-pane">Words</button>
-      <button type="button" id="stats-tab" class="popup-tab" data-pane="stats" role="tab" tabindex="-1" aria-selected="false" aria-controls="stats-pane">Data</button>
-    </nav>
+    <section id="main-pane" class="popup-pane is-active" data-pane="main" aria-label="Study and words">
 
-    <section id="today-pane" class="popup-pane pane-scroll is-active" data-pane="today" role="tabpanel" aria-labelledby="today-tab">
-      <section id="study-card" class="card today-card" aria-label="Today's review">
-        <p id="study-summary" class="today-summary" aria-live="polite">Loading…</p>
-        <div id="study-activity" class="today-activity is-hidden"></div>
-        <button id="start-due-review" class="btn-primary today-start" type="button">Start review</button>
-      </section>
-
-      <div class="card statline today-stats" role="group" aria-label="Vault summary">
-        <div class="stat"><b id="favorite-count">0</b><span>Favorites</span></div>
-        <div class="stat"><b id="study-count">0</b><span>Study</span></div>
-        <div class="stat"><b id="history-count">0</b><span>History</span></div>
-        <div class="stat"><b id="total-count">0</b><span>Total</span></div>
-      </div>
-
-      <section id="today-current" class="card today-current is-hidden" aria-labelledby="today-current-label">
-        <div class="today-current-copy">
-          <p id="today-current-label" class="today-current-label">Open in this tab</p>
-          <p class="today-current-word"><span id="today-current-word" lang="lb"></span> <span id="today-current-gloss" class="today-current-gloss"></span></p>
+      <div id="study-strip" class="study-strip" role="group" aria-label="Today's review">
+        <div class="study-strip-main">
+          <span id="study-summary" class="study-strip-summary" aria-live="polite">Loading…</span>
+          <button id="start-due-review" class="btn-primary study-strip-btn" type="button">Review</button>
         </div>
-        <button type="button" id="today-current-show" class="text-link">Show in Words</button>
-      </section>
-    </section>
-
-    <section id="words-pane" class="popup-pane" data-pane="words" role="tabpanel" aria-labelledby="words-tab">
+        <div id="study-activity" class="study-strip-activity is-hidden"></div>
+      </div>
 
       <div class="search-source-switch" role="radiogroup" aria-label="Search source">
         <button type="button" id="search-source-vault" class="is-active" role="radio" aria-checked="true" aria-controls="vault-search-results">My vault</button>
@@ -121,8 +116,9 @@
           <div id="saved-list" class="saved-list"></div>
 
           <div id="empty-state" class="empty-state is-hidden">
-            <h3>No saved words yet</h3>
-            <p>Use Search LOD or open a word on <b>lod.lu</b> to save it here.</p>
+            <h3>Start your vault</h3>
+            <p>Save words from the <b>LOD dictionary</b> or open any word on <b>lod.lu</b> — it will appear here.</p>
+            <button type="button" id="empty-search-lod" class="btn-primary empty-cta">Search LOD dictionary</button>
           </div>
           <div id="no-results" class="empty-state is-hidden">
             <h3>No matches</h3>
@@ -132,7 +128,14 @@
       </div>
     </section>
 
-    <section id="stats-pane" class="popup-pane pane-scroll" data-pane="stats" role="tabpanel" aria-labelledby="stats-tab">
+    <section id="stats-pane" class="popup-pane pane-scroll" data-pane="stats" aria-label="Data and settings">
+
+      <div class="card statline data-stats" role="group" aria-label="Vault summary">
+        <div class="stat"><b id="favorite-count">0</b><span>Favorites</span></div>
+        <div class="stat"><b id="study-count">0</b><span>Study</span></div>
+        <div class="stat"><b id="history-count">0</b><span>History</span></div>
+        <div class="stat"><b id="total-count">0</b><span>Total</span></div>
+      </div>
 
       <section class="card setting-row auto-mode-card" aria-labelledby="auto-mode-title">
         <div class="setting-copy">
