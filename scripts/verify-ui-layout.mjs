@@ -78,6 +78,8 @@ try {
   const rect = selector => evaluate(`(() => { const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [r.x,r.y,r.width,r.height]; })()`);
   const same = (a, b) => a.every((n, i) => Math.abs(n - b[i]) < .1);
   const click = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  // Every visible match of the selector must sit fully inside the clamped viewport.
+  const fitsViewport = selector => evaluate(`(() => { const els=[...document.querySelectorAll(${JSON.stringify(selector)})].filter(el => getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0); return els.length > 0 && els.every(el => { const r = el.getBoundingClientRect(); return r.x >= -0.1 && r.x + r.width <= innerWidth + 0.1; }); })()`);
   async function type(value) {
     await evaluate(`(() => {const i=document.getElementById('search-input');i.value=${JSON.stringify(value)};i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));})()`);
     await sleep(70);
@@ -168,6 +170,32 @@ try {
   const long = { ...fixtures[0], word: 'A'.repeat(150), translations: { en: 'Long translation '.repeat(45) } };
   await evaluate(`LodVaultLensLookup.search=async()=>({candidates:[${JSON.stringify(long)}]})`); await click('#search-source-lod'); await type('long');
   check(await evaluate(`document.getElementById('words-scroll').scrollWidth<=document.getElementById('words-scroll').clientWidth`), 'Long lookup content wraps inside scroller');
+
+  // Geometry regression at every width Chrome can clamp the action popup to.
+  // The fixed 420 × 500 root stays intact (Chrome auto-sizes from it) while the
+  // inner app follows the clamped viewport: the five labeled header actions,
+  // Review, word actions and Data-pane actions never clip, panes never scroll
+  // horizontally, and toggling Data round-trips without moving header or search.
+  for (const width of [320, 360, 378, 420]) {
+    await navigate('popup', width, 500);
+    const headerAt = await rect('.popup-head'), searchAt = await rect('.search-box');
+    check(await evaluate(`document.documentElement.getBoundingClientRect().width===420 && document.documentElement.getBoundingClientRect().height===500 && document.body.getBoundingClientRect().width===420`), `Preferred 420 × 500 popup root survives clamping at ${width}px`);
+    check(await evaluate(`(() => { const app=document.querySelector('.app'); const r=app.getBoundingClientRect(); return app.scrollWidth<=app.clientWidth && r.width<=innerWidth+.1; })()`), `App follows the ${width}px viewport with no inner horizontal scroll`);
+    check(await evaluate(`[...document.querySelectorAll('.popup-nav .nav-btn')].length===5`) && await fitsViewport('.popup-nav .nav-btn') && await evaluate(`[...document.querySelectorAll('.popup-nav .nav-btn .nav-btn-label')].every(l => l.getBoundingClientRect().width>0)`), `All 5 labeled header actions fit at ${width}px, Data retained`);
+    check(await evaluate(`(() => { const r=document.getElementById('start-due-review').getBoundingClientRect(); const s=document.querySelector('.search-box').getBoundingClientRect(); return r.width>0 && r.x>=-.1 && r.x+r.width<=innerWidth+.1 && s.x>=-.1 && s.x+s.width<=innerWidth+.1; })()`), `Review button and search field are not clipped at ${width}px`);
+    check(await fitsViewport('#current-page-card button'), `Current-word actions are not clipped at ${width}px`);
+    check(await evaluate(`document.getElementById('main-pane').scrollWidth<=document.getElementById('main-pane').clientWidth && document.getElementById('words-scroll').scrollWidth<=document.getElementById('words-scroll').clientWidth`), `Main pane and results scroller have no horizontal scroll at ${width}px`);
+    await click('#search-source-lod'); await sleep(60); await type('Haus'); await sleep(80);
+    check(await fitsViewport('.lookup-save-area button') && await fitsViewport('#lod-search-language-row .select'), `Lookup actions and language select are not clipped at ${width}px`);
+    check(await evaluate(`document.getElementById('words-scroll').scrollWidth<=document.getElementById('words-scroll').clientWidth`), `Lookup results have no horizontal scroll at ${width}px`);
+    await click('#search-source-vault'); await sleep(60);
+    await click('#toggle-data-pane'); await sleep(60);
+    check(same(await rect('.popup-head'), headerAt), `Data pane opens without header shift at ${width}px`);
+    check(await evaluate(`document.getElementById('stats-pane').scrollWidth<=document.getElementById('stats-pane').clientWidth`), `Data pane has no horizontal scroll at ${width}px`);
+    check(await fitsViewport('#stats-pane button'), `Data pane actions are not clipped at ${width}px`);
+    await click('#toggle-data-pane'); await sleep(60);
+    check(same(await rect('.popup-head'), headerAt) && same(await rect('.search-box'), searchAt), `Data returns without header or search shift at ${width}px`);
+  }
 
   for (const width of [360, 375, 1280]) {
     await navigate('flashcards', width, 740); await click('#flip-card'); await sleep(500);

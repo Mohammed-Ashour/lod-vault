@@ -45,6 +45,66 @@ test("popup paints local words before reading remote sync status", async () => {
   }
 });
 
+test("popup Data pane toggle moves focus into the shown pane and Escape returns to the toggle", async () => {
+  const { dom } = await loadPopupScript({ entries: makeEntries(1) });
+  const document = dom.window.document;
+  const dataToggle = document.getElementById("toggle-data-pane");
+  const mainPane = document.getElementById("main-pane");
+  const statsPane = document.getElementById("stats-pane");
+  const wordsScroll = document.getElementById("words-scroll");
+
+  // Panes can receive programmatic focus so focus can follow the view switch.
+  assert.equal(mainPane.getAttribute("tabindex"), "-1");
+  assert.equal(statsPane.getAttribute("tabindex"), "-1");
+  assert.equal(document.activeElement, document.body);
+
+  // Opening the Data pane moves focus into it and exposes the expanded state.
+  dataToggle.click();
+  await flush();
+  assert.equal(statsPane.classList.contains("is-active"), true);
+  assert.equal(mainPane.classList.contains("is-active"), false);
+  assert.equal(dataToggle.getAttribute("aria-expanded"), "true");
+  assert.equal(document.activeElement, statsPane);
+
+  // Escape inside the Data pane returns to the main pane and restores focus
+  // to the toggle that opened it.
+  statsPane.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  assert.equal(mainPane.classList.contains("is-active"), true);
+  assert.equal(statsPane.classList.contains("is-active"), false);
+  assert.equal(dataToggle.getAttribute("aria-expanded"), "false");
+  assert.equal(document.activeElement, dataToggle);
+
+  // Escape does nothing while the main pane is showing.
+  dataToggle.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  assert.equal(mainPane.classList.contains("is-active"), true);
+  assert.equal(document.activeElement, dataToggle);
+
+  // Toggling back through the header moves focus into the main pane.
+  dataToggle.click();
+  await flush();
+  assert.equal(document.activeElement, statsPane);
+  dataToggle.click();
+  await flush();
+  assert.equal(mainPane.classList.contains("is-active"), true);
+  assert.equal(document.activeElement, mainPane);
+
+  // A scrolled Data pane reopens at the top, while the words scroller keeps
+  // its own scroll position across the switches.
+  wordsScroll.scrollTop = 60;
+  dataToggle.click();
+  await flush();
+  statsPane.scrollTop = 140;
+  statsPane.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  assert.equal(mainPane.classList.contains("is-active"), true);
+  assert.equal(wordsScroll.scrollTop, 60);
+  dataToggle.click();
+  await flush();
+  assert.equal(statsPane.classList.contains("is-active"), true);
+  assert.equal(statsPane.scrollTop, 0);
+  assert.equal(wordsScroll.scrollTop, 60);
+  assert.equal(document.activeElement, statsPane);
+});
+
 test("popup shows recent saved words by default without requiring a search", async () => {
   const entries = makeEntries(12);
   const { dom } = await loadPopupScript({ entries });

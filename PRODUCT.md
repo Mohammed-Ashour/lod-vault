@@ -10,10 +10,10 @@ Browser extension (Manifest V3; Chromium primary, Firefox build). Surfaces: tool
 
 A mixed audience of Luxembourgish learners, served study-first:
 
-- **Daily studiers** (primary job): adults learning Luxembourgish, often preparing for the Sproochentest, who open the popup's Today panel and run a Flashcards review every day.
+- **Daily studiers** (primary job): adults learning Luxembourgish, often preparing for the Sproochentest, who open the popup and run a Flashcards review every day.
 - **Collectors**: people living in Luxembourg who look words up on lod.lu while reading and save them for later, reviewing occasionally.
 
-The daily review loop (Today → Start review → Flashcards) is the core job; saving words while browsing lod.lu feeds it.
+The daily review loop (Popup → Review → Flashcards) is the core job; saving words while browsing lod.lu feeds it.
 
 ## Product Purpose
 
@@ -25,7 +25,7 @@ Built directly on LOD's own data (translations in de/fr/en/pt/nl, gender, plural
 
 ## Operating Context
 
-- Popup: quick, glanceable; Today panel (due/new counts, streak, Start review), Words (My vault / Search LOD), Stats & data (sync, backup, restore, exports, Auto mode).
+- Popup: quick, glanceable; review queue and streak above My vault / Search LOD, Data (sync, backup, restore, exports, Auto mode).
 - Flashcards page: focused repeated sessions with keyboard use; modes Self-graded, Multiple choice, Listening, Write the word, Write the plural, Hunn/sinn + participle, Fill the gap, Choose the gender. All share each word's review schedule, retries and undo.
 - Vault page: browse/search/filter/sort saved words, tags, saved decks, exports (HTML/Anki).
 - Progress: heatmap, streaks, forecast, rest days, reminders, badge settings.

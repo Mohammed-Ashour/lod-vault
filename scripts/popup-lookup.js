@@ -396,22 +396,7 @@
       elements.results?.removeEventListener("focusout", ctx.list.onSavedListFocusOut);
     }
 
-    // Switch to My vault with no search filter so the current word's row is
-    // visible when jumping to it from Today. Search LOD hides the vault
-    // panel, and a vault query can filter the current word out.
-    function resetToVault() {
-      const hadQuery = state.searchQuery.trim().length > 0;
-      state.searchQuery = "";
-      if (state.searchSource === "lod") {
-        setSource("vault");
-      } else if (hadQuery && elements.input) {
-        elements.input.value = "";
-        elements.status.textContent = ctx.list.formatSearchStatus(state.savedEntries.length, state.savedEntries.length);
-      }
-      ctx.list.renderList();
-    }
-
-    return { init, destroy, onInput, refreshSavedState, resetToVault };
+    return { init, destroy, onInput, refreshSavedState };
   }
 
   globalThis.LodVaultPopupLookup = { create: createLookupModule };

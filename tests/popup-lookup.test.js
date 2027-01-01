@@ -80,6 +80,33 @@ test("My vault is the default and typing locally sends nothing to LOD", async (t
   assert.match(app.doc.getElementById("saved-list").textContent, /Haus/);
 });
 
+test("every header nav button names its visible label in the accessible name", async (t) => {
+  const app = await setup(t);
+  const buttons = [...app.doc.querySelectorAll(".popup-nav .nav-btn")];
+  assert.deepEqual(
+    buttons.map((button) => button.querySelector(".nav-btn-label").textContent.trim()),
+    ["Cards", "Vault", "Progress", "Theme", "Data"]
+  );
+  for (const button of buttons) {
+    const visible = button.querySelector(".nav-btn-label");
+    const name = button.getAttribute("aria-label");
+    assert.equal(visible.getAttribute("aria-hidden"), "true", "the visible text is not announced twice");
+    assert.ok(name.startsWith(visible.textContent.trim()), `${visible.textContent.trim()} leads the accessible name`);
+  }
+});
+
+test("the empty vault CTA switches to LOD search and focuses the input", async (t) => {
+  const app = await setup(t);
+  assert.equal(app.doc.getElementById("empty-state").classList.contains("is-hidden"), false, "first open shows the empty vault");
+
+  app.click("#empty-search-lod");
+
+  assert.equal(app.api.state.searchSource, "lod");
+  assert.equal(app.doc.getElementById("search-source-lod").getAttribute("aria-checked"), "true");
+  assert.equal(app.input.getAttribute("aria-label"), "Search the LOD dictionary");
+  assert.equal(app.doc.activeElement, app.input, "the caret lands in the search box");
+});
+
 test("source switch continues a local query, but retains separate local and LOD queries", async (t) => {
   const app = await setup(t);
   app.type("maison");
