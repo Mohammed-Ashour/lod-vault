@@ -11,3 +11,8 @@ scripts/*demo*.js
 scripts/*demo*.py
 .impeccable/
 prototypes/
+# Recording artifacts (frames, GIFs, MP4s from dev recording scripts)
+media/social-*/
+media/webstore/upload-*/
+media/pr-*/
+scripts/capture-popup-shots.mjs

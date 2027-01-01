@@ -15,12 +15,12 @@
 
     <header class="popup-head">
       <div class="wordmark"><b>LOD</b>Vault</div>
-      <nav class="popup-nav" aria-label="Extension pages">
+      <div class="popup-nav" role="group" aria-label="Popup actions">
         <button type="button" id="open-flashcards" class="icon-btn nav-btn" aria-label="Cards — Open Flashcards" title="Flashcards">
           <span class="nav-btn-icon"><span data-icon="cards"></span></span>
           <span class="nav-btn-label" aria-hidden="true">Cards</span>
         </button>
-        <button type="button" id="open-preview" class="icon-btn nav-btn" aria-label="Vault — Open Vault" title="Vault">
+        <button type="button" id="open-preview" class="icon-btn nav-btn" aria-label="Vault — browse saved words" title="Vault">
           <span class="nav-btn-icon"><span data-icon="library"></span></span>
           <span class="nav-btn-label" aria-hidden="true">Vault</span>
         </button>
@@ -32,11 +32,11 @@
           <span class="nav-btn-icon"><span data-icon="sun"></span></span>
           <span class="nav-btn-label" aria-hidden="true">Theme</span>
         </button>
-        <button type="button" id="toggle-data-pane" class="icon-btn nav-btn" aria-label="Data — Data and settings" title="Data and settings" aria-expanded="false" aria-controls="stats-pane">
+        <button type="button" id="toggle-data-pane" class="icon-btn nav-btn" aria-label="Data — settings, sync and backup" title="Data and settings" aria-expanded="false" aria-controls="stats-pane">
           <span class="nav-btn-icon"><span data-icon="sliders"></span></span>
           <span class="nav-btn-label" aria-hidden="true">Data</span>
         </button>
-      </nav>
+      </div>
     </header>
 
     <section id="main-pane" class="popup-pane is-active" data-pane="main" aria-label="Study and words">
@@ -78,7 +78,7 @@
         </div>
       </div>
 
-      <div id="words-scroll" class="words-scroll" tabindex="0" aria-label="Word results">
+      <div id="words-scroll" class="words-scroll" tabindex="0" role="region" aria-label="Word results">
         <section id="lod-search-results" class="is-hidden" aria-label="LOD dictionary results" aria-busy="false">
           <div id="lod-results-list" class="lookup-results" aria-live="polite"></div>
         </section>

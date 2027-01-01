@@ -1,8 +1,8 @@
 /* LODVault popup — Blue Night
    One header (wordmark + labeled page icons), then a single scrollable pane:
-   a compact study strip (when cards are due), the search source switch, the
+   a compact study strip, the search source switch, the
    search field, and the word list. The Data pane (stats, backup, sync,
-   export) is toggled from the header gear. Colours, type, spacing, radii and
+   export) is toggled from the Data button. Colours, type, spacing, radii and
    motion come from styles/tokens.css; buttons, selects, chips, icons and the
    focus ring from styles/components.css. This file only adds popup layout and
    the component states JS toggles.
@@ -10,8 +10,7 @@
 
 /* Give Chrome a non-circular preferred popup size. Only the inner app follows
    the clamped viewport; capping the root with 100vh collapses auto-sizing.
-   Firefox sizes the popup from <body>, not <html>, so body carries an
-   explicit width too — width: 100% lets Firefox expand to content. */
+   Keep both preferred widths explicit for Firefox. */
 html { width: 420px; height: 500px; overflow: hidden; }
 body {
   width: 420px;
@@ -22,7 +21,7 @@ body {
   line-height: 1.48;
   background: var(--page);
 }
-.app { height: min(500px, 100dvh); display: flex; flex-direction: column; min-height: 0; }
+.app { max-width: 100vw; height: min(500px, 100dvh); display: flex; flex-direction: column; min-height: 0; }
 .popup-head { flex-shrink: 0; }
 
 .muted, .helper-text { color: var(--muted); font-size: var(--fs-xs); }
@@ -44,26 +43,23 @@ textarea:disabled, input:disabled { opacity: 0.35; cursor: not-allowed; }
 .popup-nav .icon-btn { color: var(--text-2); }
 .popup-nav .icon-btn:hover { color: var(--text); }
 
-/* Each nav button stacks a 20px icon above a tiny text label so the header
-   actions are discoverable without hovering. min-width fits the widest label
-   ("Progress") with room to spare; buttons never grow past their content. */
 .nav-btn {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: 2px;
   min-width: 44px;
   width: auto;
   height: 44px;
-  padding: 2px 2px;
+  padding: 2px var(--s-1);
   border-radius: var(--r-md);
   flex-shrink: 0;
 }
 .nav-btn-icon { display: inline-flex; }
 .nav-btn-icon .i { width: 20px; height: 20px; }
 .nav-btn-label {
-  font-size: 10px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: 0.01em;
@@ -71,11 +67,13 @@ textarea:disabled, input:disabled { opacity: 0.35; cursor: not-allowed; }
   white-space: nowrap;
 }
 .nav-btn:hover .nav-btn-label { color: var(--text-2); }
-.nav-btn[aria-expanded="true"] { color: var(--accent-lt); background: var(--tint); }
+.popup-nav .nav-btn[aria-expanded="true"] { color: var(--accent-lt); background: var(--tint); }
 .nav-btn[aria-expanded="true"] .nav-btn-label { color: var(--accent-lt); }
 
 .popup-pane { display: none; }
 .popup-pane.is-active { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+/* Programmatic pane focus draws inside the full-bleed pane so nothing clips. */
+.popup-pane:focus-visible { outline-offset: -2px; }
 .pane-scroll.is-active {
   gap: var(--s-3);
   padding: var(--s-4);
@@ -179,8 +177,8 @@ textarea:disabled, input:disabled { opacity: 0.35; cursor: not-allowed; }
 .study-strip-activity.is-hidden { display: none; }
 .study-strip-activity .chip {
   min-height: 20px;
-  padding: 0 8px;
-  font-size: 10px;
+  padding: 0 var(--s-2);
+  font-size: var(--fs-xs);
   font-weight: 700;
 }
 
@@ -390,7 +388,7 @@ a.word-link:hover { color: var(--accent-lt); text-decoration: underline; text-un
 .item-meanings { margin-top: 2px; }
 .meaning-toggle {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   gap: var(--s-2);
   max-width: 100%;
   padding: 0;
@@ -404,7 +402,8 @@ a.word-link:hover { color: var(--accent-lt); text-decoration: underline; text-un
 .meaning-toggle:hover { color: var(--accent-lt); }
 .meaning-toggle-arrow {
   display: inline-flex;
-  align-self: center;
+  align-self: flex-start;
+  margin-top: 2px;
   color: var(--muted);
   transition: transform var(--dur-fast) var(--ease);
 }
@@ -650,16 +649,38 @@ details[open] > summary > .disclosure-chevron { transform: rotate(90deg); }
 
 /* ── Short popups (Chrome clamps the height) ─────────── */
 @media (max-height: 480px) {
-  .popup-head { height: 48px; }
+  .popup-head { height: 44px; }
   .nav-btn { height: 40px; min-width: 44px; }
   .pane-scroll.is-active { padding: var(--s-3); gap: var(--s-2); }
-  .study-strip { margin-top: var(--s-2); }
+  .study-strip { margin-top: var(--s-1); padding-block: var(--s-1); }
   .popup-feedback { height: 48px; } /* one compact row; the rest scrolls */
-  .search-source-switch { margin-top: var(--s-2); }
-  .search-meta-row { height: var(--s-8); }
+  .search-source-switch { margin-top: var(--s-1); padding: 2px; }
+  .search-source-switch button { height: 28px; }
+  .search-row { padding-top: var(--s-1); }
+  .search-box { height: 34px; }
+  .search-meta-row { height: 26px; }
+  .word-list { padding-top: var(--s-1); }
+  .word-item { padding-block: var(--s-2); }
+  .meaning-toggle { line-height: 1.35; }
+  .word-actions { margin-top: var(--s-1); }
+  .saved-details { margin-top: 2px; }
+  .saved-details > summary, .lookup-details > summary { min-height: 26px; }
 }
 @media (max-height: 420px) {
   .data-stats .stat { padding: var(--s-2) var(--s-3); }
-  .nav-btn-label { display: none; } /* icon-only when very short */
-  .nav-btn { min-width: 36px; }
+}
+
+@media (max-width: 380px) {
+  .popup-head { padding-inline: var(--s-2); gap: var(--s-1); }
+  .nav-btn { min-width: 40px; padding-inline: 2px; }
+  .data-stats .stat { padding-inline: var(--s-2); }
+  .pane-scroll.is-active { padding-inline: var(--s-2); }
+  /* Two columns give Export HTML / Import history room for their full labels. */
+  .tools-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .meaning-toggle { gap: 6px; }
+  .word-actions { gap: 6px; }
+}
+@media (max-width: 345px) {
+  .wordmark { display: none; }
+  .popup-nav { width: 100%; justify-content: space-around; }
 }

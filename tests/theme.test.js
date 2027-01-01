@@ -7,9 +7,9 @@ const { JSDOM } = require("jsdom");
 
 const repoRoot = path.resolve(__dirname, "..");
 
-function loadTheme({ savedTheme = null, bodyBackground = "#0b1520", prefersLight = false } = {}) {
+function loadTheme({ savedTheme = null, bodyBackground = "#0b1520", prefersLight = false, html = null } = {}) {
   const dom = new JSDOM(
-    `<!doctype html><html><body style="background:${bodyBackground}"><button type="button" class="theme-btn">☀</button></body></html>`,
+    html || `<!doctype html><html><body style="background:${bodyBackground}"><button type="button" class="theme-btn">☀</button></body></html>`,
     { url: "https://extension.test/pages/popup.html", pretendToBeVisual: true }
   );
 
@@ -115,4 +115,28 @@ test("without a saved choice the theme follows the system preference", () => {
 
   const savedDark = loadTheme({ prefersLight: true, savedTheme: "dark" });
   assert.equal(savedDark.dom.window.document.documentElement.classList.contains("light"), false, "a saved choice wins");
+});
+
+test("the popup header keeps its visible Theme label across the toggle", () => {
+  const { dom } = loadTheme({ html: fs.readFileSync(path.join(repoRoot, "pages/popup.html"), "utf8") });
+  const { document } = dom.window;
+  const button = document.querySelector(".popup-nav .theme-btn");
+  const label = button.querySelector(".nav-btn-label");
+
+  assert.equal(label.textContent.trim(), "Theme");
+  assert.equal(button.getAttribute("aria-label"), "Theme — Switch to light");
+
+  button.click();
+
+  assert.equal(button.querySelector(".nav-btn-label"), label, "the visible label node survives the icon swap");
+  assert.equal(label.textContent.trim(), "Theme", "the header still reads Theme");
+  assert.ok(button.querySelector(".nav-btn-icon svg.i-moon"), "only the icon slot is rewritten");
+  assert.equal(button.getAttribute("aria-label"), "Theme — Switch to dark");
+  assert.equal(button.title, "Switch to dark");
+
+  button.click();
+
+  assert.equal(button.querySelector(".nav-btn-label").textContent.trim(), "Theme");
+  assert.equal(button.getAttribute("aria-label"), "Theme — Switch to light");
+  assert.equal(button.title, "Switch to light");
 });
